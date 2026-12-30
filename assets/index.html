@@ -21,6 +21,8 @@ header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align
 #lives{height:16px;image-rendering:pixelated}
 #lvl{text-align:center}
 #best{text-align:right;color:var(--muted)}#lvl,#best{white-space:nowrap}#lvl.hi{color:var(--accent)}
+#pw{justify-self:end;height:20px;image-rendering:pixelated}
+header{position:relative}#toast{position:absolute;inset:0 62px 0 0;display:grid;align-content:center;padding:4px 10px;background:var(--card);box-shadow:inset 0 0 0 2px var(--accent);line-height:1.2;overflow:hidden;z-index:1}
 #stage{flex:1;min-height:0;position:relative;display:grid;place-items:center}
 #cv{display:block;image-rendering:pixelated}
 button{font:inherit;color:var(--text);background:#3b3680;border:0;min-height:48px;padding:8px 14px;cursor:pointer;touch-action:manipulation;box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 0 -4px 0 0 #25225c,inset 0 4px 0 0 #6a63c7}
@@ -44,6 +46,8 @@ p{margin:0}
 #menu button.sel{outline:3px solid #5ce1ff;outline-offset:5px;transform:translateX(4px)}
 #menu button.sel::before{content:'\25B6\00A0'}
 #menu.maps{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;letter-spacing:-1px}.dlg:has(.maps){padding:12px 10px;gap:10px;width:min(100%,400px)}#ov:has(.maps){padding:10px 14px}
+#menu.duo{grid-template-columns:repeat(2,minmax(0,1fr));letter-spacing:-1px}#menu.duo .go,#menu.duo .wide{grid-column:1/-1}#menu.duo button{padding:8px 4px}
+#how{max-height:52vh;overflow:auto;touch-action:pan-y}
 @media(max-height:620px){#menu{gap:9px}}
 #menu.maps button{display:grid;justify-items:center;gap:4px;padding:7px 0;line-height:1.15;white-space:nowrap}
 #menu.maps button.go{grid-column:span 2;align-content:center;font-size:16px}
@@ -62,7 +66,8 @@ p{margin:0}
   <header>
     <div id="score">0</div><canvas id="bat" width="60" height="19" role="img" aria-label="Carica della batteria"></canvas>
     <button id="pause" aria-label="Pausa"><i></i></button>
-    <canvas id="lives" width="60" height="12" role="img" aria-label="Vite"></canvas><div id="lvl" role="status">Livello 1</div><div id="best"></div>
+    <canvas id="lives" width="60" height="12" role="img" aria-label="Vite"></canvas><div id="lvl" role="status">Livello 1</div><div id="best"></div><canvas id="pw" width="60" height="15" aria-hidden="true" hidden></canvas>
+    <div id="toast" role="status" hidden></div>
   </header>
   <div id="stage"><canvas id="cv" role="img" aria-label="Labirinto di gioco"></canvas></div>
 </div>
@@ -83,8 +88,8 @@ const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d
 const T = 8, U = 8, TU = T * U;                 // casella: 8 pixel d'arte; ogni pixel d'arte vale 8 unità di movimento
 const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-const C = {y: '#ffd23f', o: '#c9930a', w: '#fffbe0', e: '#f6f3ff', k: '#14122b', dot: '#4cc9e8', c: '#5ce1ff', g: '#3ddc57'};
-const FOEC = [['#8aff5a', '#3f9e2a'], ['#e070ff', '#8a35a8'], ['#ff8a3d', '#b04f14'], ['#ff6b8a', '#a82c48']], SCARED = ['#4b7bff', '#2747b0'], PALE = ['#f6f3ff', '#aaa6e4'];
+const C = {y: '#ffd23f', o: '#c9930a', w: '#fffbe0', e: '#f6f3ff', k: '#14122b', dot: '#4cc9e8', c: '#5ce1ff', g: '#3ddc57', r: '#ff5a6a', v: '#b98aff', m: '#7a4ae0', i: '#2f7fc0', f: '#ff7a1f', s: '#c8c2dc'};
+const FOEC = [['#8aff5a', '#3f9e2a'], ['#e070ff', '#8a35a8'], ['#ff8a3d', '#b04f14'], ['#ff6b8a', '#a82c48'], ['#ff3b3b', '#8f1420']], SCARED = ['#4b7bff', '#2747b0'], PALE = ['#f6f3ff', '#aaa6e4'];
 // le mappe: nome, misura in caselle, colori (muro chiaro, muro scuro, pavimento)
 const MAPS = [
   {it: 'Classico', en: 'Classic', tc: 23, tr: 31, hi: '#6a63e0', lo: '#2a2670', bg: '#0f0d24'},
@@ -108,6 +113,7 @@ const HERO = [full(['.....y','....yy','....yy','...yyy','.yyyww','yyywww','yyyww
               full(['......','.o...y','..o.yy','...yyy','..yyww','.yywww','.yywww','..yyww','...yyy','..o.yy','.o...o','......'])];
 const FOE = [full(['.a....','..a...','...aaa','..aaaa','.aeeaa','aaeeaa','aaeeaa','aaaaab','aaaaab','.aaaab','..aabb','.a.a..']),
              full(['a.....','.aa...','...aaa','..aaaa','.aeeaa','aaeeaa','aaeeaa','aaaaab','aaaaab','.aaaab','..aabb','a..a..'])];
+const BOSS = [0, 1].map(i => FOE[i].map((q, y) => y === 0 ? '.y..y..y..y.' : y === 1 ? '.yy.yyyy.yy.' : y === 2 ? '..yyyyyyyy..' : y === 5 || y === 6 ? (y === 5 ? 'aaekaaaakeaa' : 'aaeeaaaaeeaa') : q));
 const EYES = full(['......','......','......','......','..ee..','..ee..','..ee..','......','......','......','......','......']);
 const BOLT = ['......yyy...','.....yyy....','....yyy.....','...yyy......','..yyyyyyyy..','.yyyyyyyy...','.....yyy....','....yyy.....','...yyo......','..yyo.......','..yo........','............'];
 const CELL = ['............','....eeee....','..eeeeeeee..','..ekkkkkke..','..ekggggke..','..ekggggke..','..ekkkkkke..','..ekggggke..','..ekggggke..','..ekkkkkke..','..eeeeeeee..','............'];
@@ -122,7 +128,7 @@ function spr(map, col){
 }
 
 // ---- memoria del telefono: record, suono, comandi
-let mem = {best: 0, snd: 2, run: null, recs: [0, 0, 0, 0, 0], map: 0, whole: false, fp: false, lang: 'auto', ver: '', fps: 60};
+let mem = {best: 0, snd: 2, run: null, recs: [0, 0, 0, 0, 0], map: 0, whole: false, fp: false, lang: 'auto', ver: '', fps: 60, vib: true, look: {c: 0, t: 0}, ach: {}, st: {foes: 0, maps: [], pows: []}, day: null, tips: []};
 const app = window.app;
 let fresh = true;
 try { const m = app && app.load && app.load() || localStorage.getItem('labirinto-voltly');   // l'app tiene una copia sua, che resta anche se Android la chiude di colpo
@@ -278,14 +284,15 @@ function look(a){                                          // sposta la vista ve
   const q = face * Math.PI / 2 - ang; ang += Math.atan2(Math.sin(q), Math.cos(q)) * Math.min(1, a * 1.5);
 }
 function build(){
-  rnd = seed(0x5EED51 + (level - 1) * 7919 + map * 104729); ({tc, tr} = MAPS[map]); wall = gen(map, rnd);
+  rnd = seed(0x5EED51 + (level - 1) * 7919 + map * 104729 + (day ? mix(day) : 0)); ({tc, tr} = MAPS[map]); wall = gen(map, rnd);
   const used = new Set(), near = (x, y) => {               // la casella libera più vicina a un punto
     let b = null, bd = 1e9; for (let j = 1; j < tr - 1; j++) for (let i = 1; i < tc - 1; i++){ const q = dist(i, j, x, y); if (!wall[j][i] && q < bd && !used.has(i + j * tc)){ bd = q; b = [i, j]; } }
     used.add(b[0] + b[1] * tc); return b; };
   const cx = tc >> 1, cy = (tr >> 1) - 2, h0 = near(cx, tr - 2); hero = {hx: h0[0], hy: h0[1]};
-  foes = [[0, 0], [-3, 0], [3, 0], [0, -3], [-3, -4], [3, -4]].slice(0, Math.min(6, 3 + (level + 1 >> 1))).map((o, i) => { const h = near(cx + o[0], cy + o[1]); return {hx: h[0], hy: h[1], kind: i % 4}; });
+  foes = [[0, 0], [-3, 0], [3, 0], [0, -3], [-3, -4], [3, -4]].slice(0, isBoss() && mode !== 'demo' ? 3 : Math.min(6, 3 + (level + 1 >> 1))).map((o, i) => { const h = near(cx + o[0], cy + o[1]); const boss = isBoss() && mode !== 'demo'; return {hx: h[0], hy: h[1], kind: boss ? [4, 1, 3][i] : i % 4, boss: boss && !i, hp: 3}; });
   dots = wall.map((r, y) => r.map((w, x) => w || MAPS[map].g === 'rocks' && (x + y) & 1 ? 0 : 1)); dots[hero.hy][hero.hx] = 0;
-  used.clear(); for (const [x, y] of [[1, 1], [tc - 2, 1], [1, tr - 2], [tc - 2, tr - 2], [tc * .2, tr / 2], [tc * .8, tr / 2]]){ const b = near(x, y); dots[b[1]][b[0]] = 2; }
+  used.clear(); bolts = []; for (const [x, y] of [[1, 1], [tc - 2, 1], [1, tr - 2], [tc - 2, tr - 2], [tc * .2, tr / 2], [tc * .8, tr / 2]]){ const b = near(x, y); dots[b[1]][b[0]] = 2; bolts.push(b); }
+  lay(); hurt = false; nextItem = 0; bossBolt = 0;
   left = total = dots.flat().filter(Boolean).length; given = 0; charge = 0; rings = []; bonus = null;
   // distanza di ogni casella dalla tana: gli occhi tornano a casa da qui
   const den = foes[0]; back = wall.map(r => r.map(() => 999)); back[den.hy][den.hx] = 0;
@@ -293,15 +300,135 @@ function build(){
   stat = paint(map, wall); place(); fit(); hud();
 }
 function place(){
-  Object.assign(hero, {x: hero.hx * TU, y: hero.hy * TU, ox: 0, oy: 0, dx: 0, dy: 0, acc: 0}); want = null; power = 0; chain = 0; time = 0; parts = [];
+  Object.assign(hero, {x: hero.hx * TU, y: hero.hy * TU, ox: 0, oy: 0, dx: 0, dy: 0, acc: 0}); want = null; power = 0; chain = 0; time = 0; parts = []; item = null; shield = false; turbo = magnet = frozen = safe = 0; powers();
   face = [3, 0, 2, 1].find(i => open(hero.hx + DIRS[i][0], hero.hy + DIRS[i][1])); ang = face * Math.PI / 2;
-  foes.forEach((e, i) => Object.assign(e, {x: e.hx * TU, y: e.hy * TU, dx: 0, dy: 0, acc: 0, wait: .6 + i * Math.max(1, 3 - level * .3), scared: false, eyes: false}));
+  foes.forEach((e, i) => Object.assign(e, {x: e.hx * TU, y: e.hy * TU, dx: 0, dy: 0, acc: 0, wait: .6 + i * Math.max(1, 3 - level * .3), scared: false, eyes: false, dash: 0, rest: 0}));
 }
+
+// ---- poteri, pericoli delle mappe, obiettivi
+const POW = {
+  shield: ['............','..cccccccc..','..ciiiiiic..','..ciwwiiic..','..ciwiiiic..','..ciiiiiic..','..ciiiiiic..','...ciiiic...','...ciiiic...','....ciic....','.....cc.....','............'],
+  turbo: ['............','............','.ff...ff....','..ff...ff...','...ff...ff..','....ff...ff.','....yy...yy.','...yy...yy..','..yy...yy...','.yy...yy....','............','............'],
+  magnet: ['............','.www....www.','.www....www.','.rrr....rrr.','.rrr....rrr.','.rrr....rrr.','.rrr....rrr.','.rrrr..rrrr.','..rrrrrrrr..','...rrrrrr...','....rrrr....','............'],
+  shock: ['.....vv.....','.v...vv...v.','..v..ww..v..','...v.ww.v...','....vwwv....','vvwwwwwwwwvv','vvwwwwwwwwvv','....vwwv....','...v.ww.v...','..v..ww..v..','.v...vv...v.','.....vv.....']};
+const POWS = Object.keys(POW);
+const RISE = {lava: ['............','.....f......','....ff...f..','.f..fy..ff..','.ff.fyf.ff..','.fffyyfffy..','.fyfyyyfyyf.','ffyyywyyyyf.','fyyywwwyyyff','fyywwwwwyyyf','ffyywwwwyyff','.ffyyyyyyff.'],
+  spike: ['............','............','............','..w......w..','..s..ww..s..','..s..ss..s..','.sss.ss.sss.','.sss.ss.sss.','.sss.ss.sss.','.sssssssssss','ssssssssssss','ssssssssssss'],
+  arc: ['c..........c','ic...w....ci','ic..wcw...ci','iw.wc.cw.wci','i.wc...cwc.i','i..........i','ic....w...ci','ic..cwcw..ci','iwwwc..cwwwi','i..........i','s..........s','ss........ss'],
+  warp: full(['...vvv','.vvmmm','vvmm..','vmm..v','vm..vv','vm.vvw','vm.vvw','vm..vv','vmm..v','vvmm..','.vvmmm','...vvv'])};
+const HZC = {ice: '#9fdcff', current: '#3fb4d8', boost: '#ff4fb0', mud: '#2f7f96', lava: '#ff6a1f', spike: '#c8c2dc', arc: '#8fe6ff', warp: '#b98aff'};
+const HAZ = {5: 'warp', 6: 'current', 7: 'mud', 8: 'lava', 9: 'spike', 10: 'ice', 11: 'boost', 12: 'arc'};
+const TIPS = () => ({warp: L('Spazio: i portali viola ti portano da un\'altra parte', 'Space: purple portals take you somewhere else'), current: L('Abissi: le correnti ti spingono o ti frenano', 'Deep sea: currents push you or hold you back'), mud: L('Amazzonia: nel fiume si va piano', 'Amazon: the river slows you down'), lava: L('Vulcano: se il pavimento lampeggia, sale la lava', 'Volcano: when the floor blinks, lava rises'),
+  spike: L('Egitto: attento alle punte che escono dal pavimento', 'Egypt: watch out for spikes in the floor'), ice: L('Polo Nord: sul ghiaccio scivoli e non puoi girare', 'Arctic: on ice you slide and cannot turn'), boost: L('Neon: le strisce rosa ti lanciano più veloce', 'Neon: pink strips speed you up'), arc: L('Centrale: passa quando le scariche sono spente', 'Power: go through when the sparks are off')});
+const CYCLE = {lava: [7, 3.6, 1.3], spike: [4.4, 2.3, .9], arc: [4.4, 2.3, .9]};      // durata del giro, tempo spento, preavviso
+let haz = [], hzs = [], bolts = [], item = null, nextItem = 0, shield = false, turbo = 0, magnet = 0, pullIn = 0, frozen = 0, safe = 0, hurt = false, day = null, bossBolt = 0, trailIn = 0;
+const at0 = (x, y) => (haz[y] || [])[wrap(x)] || null, under0 = e => { const t = tile(e); return at0(t[0], t[1]); };
+function phase(h){ const c = CYCLE[h.k]; if (!c) return 0; const t = (time + h.ph) % c[0]; return t < c[1] ? 0 : t < c[1] + c[2] ? 1 : 2; }    // 0 spento, 1 preavviso, 2 acceso
+function lay(){                                            // mette i pericoli lungo i corridoi, lontano dalle partenze
+  haz = wall.map(r => r.map(() => null)); hzs = []; const k = HAZ[map]; if (!k) return;
+  const ok = (x, y) => x > 0 && x < tc - 1 && open(x, y) && !haz[y][x] && dist(x, y, hero.hx, hero.hy) > 4 && dist(x, y, foes[0].hx, foes[0].hy) > 2, add = (x, y, o) => { const h = {k, x, y, d: 0, ph: 0, ...o}; haz[y][x] = h; hzs.push(h); };
+  const int = n => Math.floor(rnd() * n);
+  if (k === 'mud'){ for (let y = 1; y < tr - 1; y++){ const c = tc * T / 2 + Math.sin((y * T + 4) / 34) * tc * T * .24; for (let x = 1; x < tc - 1; x++) if (ok(x, y) && Math.abs(x * T + 4 - c) < 11) add(x, y); } return; }
+  if (k === 'warp'){ const p = [[2, 3], [tc - 3, tr - 5], [tc - 3, 3], [2, tr - 5]].map(([a, b]) => { let q = null, m = 1e9; for (let y = 1; y < tr - 1; y++) for (let x = 1; x < tc - 1; x++) if (ok(x, y) && dots[y][x] !== 2 && dist(x, y, a, b) < m){ m = dist(x, y, a, b); q = [x, y]; } add(q[0], q[1]); return haz[q[1]][q[0]]; }); p[0].to = p[1]; p[1].to = p[0]; p[2].to = p[3]; p[3].to = p[2]; return; }
+  const [groups, min, max] = {ice: [9, 3, 5], current: [12, 3, 6], boost: [9, 4, 6], lava: [10, 2, 3], spike: [11, 1, 1], arc: [11, 1, 1]}[k];
+  for (let i = 0, n = 0; i < 400 && n < groups; i++){
+    const x = 1 + int(tc - 2), y = 1 + int(tr - 2), d = int(4), v = DIRS[d], run = []; while (run.length < max && ok(x + v[0] * run.length, y + v[1] * run.length)) run.push([x + v[0] * run.length, y + v[1] * run.length]);
+    if (run.length < min || min === 1 && dots[y][x] === 2) continue; const ph = rnd() * 9; for (const [a, b] of run) add(a, b, {d, ph}); n++;
+  }
+}
+const tiles0 = {};
+function hart(k, d, st, f){                               // disegno 8x8 della casella, uguale dall'alto e sul pavimento in prima persona
+  const id = k + d + st + f; if (tiles0[id]) return tiles0[id];
+  const c = document.createElement('canvas'); c.width = c.height = T; const s = c.getContext('2d'), p = (x, y, w, h, col) => { s.fillStyle = col; s.fillRect(x, y, w, h); };
+  const rows = (a, m) => a.forEach((r, y) => [...r].forEach((q, x) => { if (m[q]) p(x, y, 1, 1, m[q]); }));
+  if (k === 'ice'){ p(0, 0, 8, 8, '#2f78ad'); rows(['.......w','..w...w.','.w...w..','w.......','.....w..','....w...','.w.w....','w.......'], {w: '#a8e0ff'}); }
+  else if (k === 'current' || k === 'boost'){ const [a, b] = k === 'current' ? ['#0c5278', '#5fd0ee'] : ['#3a1050', '#ff6bc4']; p(0, 0, 8, 8, a); s.fillStyle = b; for (let y = 1; y < 7; y++) for (const o of [0, 4]){ const u = (Math.floor(3 - Math.abs(y - 3.5)) + o + f) & 7, q = [[u, y], [y, u], [7 - u, y], [y, 7 - u]][d]; s.fillRect(q[0], q[1], 1, 1); } }
+  else if (k === 'mud'){ p(0, 0, 8, 8, '#125068'); for (const y of [1, 5]) p((y + f * 2) & 7, y, 3, 1, '#4aa6bf'); }
+  else if (k === 'lava'){ if (st === 2){ p(0, 0, 8, 8, '#ff5a14'); rows(f & 1 ? ['..yy....','.yyyy...','..yy..o.','......oo','.oo.....','oooo.yy.','.oo.yyyy','.....yy.'] : ['.....yy.','.oo.yyyy','oooo.yy.','.oo.....','......oo','..yy..o.','.yyyy...','..yy....'], {y: '#ffd94a', o: '#ff9a2a'}); } else { const hot = st && f & 1; p(0, 0, 8, 8, hot ? '#b8390f' : '#35160d'); rows(['.o......','..oo....','....o...','....oo..','..oo..o.','.o.....o','o.......','........'], {o: hot ? '#ffd04a' : '#8a2f12'}); } }
+  else if (k === 'spike'){ p(0, 0, 8, 8, '#4a3418'); for (const x of [1, 5]) for (const y of [1, 5]){ p(x, y, 2, 2, st === 2 ? '#f6f3ff' : st ? (f & 1 ? '#ffd23f' : '#c8c2dc') : '#120a04'); if (st === 2){ p(x, y + 2, 2, 1, '#8a84a8'); p(x - 1, y + 1, 1, 1, '#c8c2dc'); } } }
+  else if (k === 'arc'){ p(0, 0, 8, 8, '#1c222c'); for (const x of [0, 6]) for (const y of [0, 6]) p(x, y, 2, 2, st === 1 && f & 1 ? '#ffd23f' : '#7d8aa5'); if (st === 2) rows(f & 1 ? ['...w....','...cw...','....cw..','w..wc..w','cwwc.wwc','..cw....','...cw...','....w...'] : ['....w...','...wc...','..wc....','w..cw..w','cww.cwwc','....wc..','...wc...','...w....'], {w: '#ffffff', c: '#5ce1ff'}); }
+  else if (k === 'warp'){ p(0, 0, 8, 8, '#120828'); const a = ['..vvvv..','.v....v.','v..mm..v','v.m..m.v','v.m..m.v','v..mm..v','.v....v.','..vvvv..']; rows(a, f & 1 ? {v: '#7a4ae0', m: '#f0e0ff'} : {v: '#c89aff', m: '#7a4ae0'}); }
+  return tiles0[id] = c;
+}
+const hframe = h => { const st = phase(h); return hart(h.k, h.k === 'current' || h.k === 'boost' ? h.d : 0, st, calm.matches ? st === 1 ? 1 : 0 : Math.floor(performance.now() / (st === 1 ? 130 : 160)) & (h.k === 'current' || h.k === 'boost' || h.k === 'mud' ? 3 : 1)); };
+function slope(e){                                         // quanto il terreno cambia la velocità
+  const h = under0(e); if (!h) return 1; const v = DIRS[h.d];
+  if (h.k === 'mud') return e === hero ? .62 : .75; if (h.k === 'boost') return 1.4; if (h.k === 'ice') return e === hero ? 1.2 : 1;
+  if (h.k === 'current'){ const q = v[0] * e.dx + v[1] * e.dy; return q > 0 ? 1.5 : q < 0 ? .62 : 1; }
+  return 1;
+}
+const slides = () => { const h = under0(hero); return mode === 'play' && h && h.k === 'ice' && (hero.dx || hero.dy); };
+// colori e scie si vincono con gli obiettivi
+const COLORS = [['giallo', 'yellow', '#ffd23f', '#c9930a'], ['verde', 'green', '#5cf07a', '#1e9e3a'], ['azzurro', 'light blue', '#5ce1ff', '#1f7fb0'], ['rosa', 'pink', '#ff8ad0', '#b8408a'], ['arancione', 'orange', '#ff9a3d', '#b04f14'], ['bianco', 'white', '#f6f3ff', '#aaa6e4'], ['arcobaleno', 'rainbow']];
+const RAIN = Array.from({length: 12}, (_, i) => [`hsl(${i * 30} 100% 66%)`, `hsl(${i * 30} 70% 40%)`]);
+const TRAILS = [['nessuna', 'none'], ['scintille', 'sparks'], ['fiamma', 'flame'], ['bolle', 'bubbles'], ['arcobaleno', 'rainbow']];
+const GOALS = [
+  {id: 'full', it: 'Completa un livello', en: 'Complete a level', p: ['c', 1]},
+  {id: 'clean', it: 'Completa un livello senza perdere vite', en: 'Complete a level without losing a life', p: ['c', 2]},
+  {id: 'four', it: 'Mangia 4 scarabei con un solo fulmine', en: 'Eat 4 beetles with a single bolt', p: ['c', 3]},
+  {id: 'maps', it: 'Gioca su 5 mappe diverse', en: 'Play on 5 different maps', p: ['t', 1], n: () => [mem.st.maps.length, 5]},
+  {id: 'pows', it: 'Prova tutti e 4 i poteri', en: 'Try all 4 powers', p: ['t', 3], n: () => [mem.st.pows.length, 4]},
+  {id: 'hund', it: 'Mangia 100 scarabei in tutto', en: 'Eat 100 beetles in total', p: ['t', 2], n: () => [mem.st.foes, 100]},
+  {id: 'ten', it: 'Fai 10000 punti in una partita', en: 'Score 10000 points in one game', p: ['c', 4]},
+  {id: 'day', it: 'Completa un livello della sfida del giorno', en: 'Complete a level of the daily challenge', p: ['c', 5]},
+  {id: 'boss', it: 'Sconfiggi un boss', en: 'Defeat a boss', p: ['t', 4]},
+  {id: 'l10', it: 'Arriva al livello 11', en: 'Reach level 11', p: ['c', 6]}];
+const owned = (t, i) => !i || GOALS.some(q => q.p[0] === t && q.p[1] === i && mem.ach[q.id]);
+const prize = q => q.p[0] === 'c' ? L('colore ', 'color: ') + COLORS[q.p[1]][+(lang !== 'it')] : L('scia ', 'trail: ') + TRAILS[q.p[1]][+(lang !== 'it')];
+function win(id){ if (mode === 'demo' || mem.ach[id]) return; mem.ach[id] = 1; save(); const q = GOALS.find(q => q.id === id); toast(L('Obiettivo raggiunto! Premio: ', 'Goal reached! Prize: ') + prize(q)); tune([784, 988, 1175, 1568], .08); }
+const skin = () => { const c = COLORS[mem.look.c] || COLORS[0]; return c[2] ? [c[2], c[3]] : RAIN[calm.matches ? 0 : Math.floor(performance.now() / 110) % 12]; };
+const HEROA = HERO.map(m => m.map(r => r.replace(/y/g, 'a').replace(/o/g, 'b'))), me = f => spr(HEROA[f], skin());
+// messaggi: coprono per poco i punteggi in alto, mai il labirinto
+const said = []; let telling = 0;
+function toast(s){ said.push(s); if (!telling) tell(); }
+function tell(){ const s = said.shift(); $('toast').hidden = !s; $('toast').textContent = s || ''; telling = s ? setTimeout(tell, 3200) : 0; }
+const canBuzz = app && app.buzz || navigator.vibrate;
+function buzz(ms){ if (!mem.vib || mode === 'demo') return; try { if (app && app.buzz) app.buzz(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (x) {} }
+// sfida del giorno: stessa mappa per tutta la giornata, con un record a parte
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+const mix = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h ^ h >>> 15) >>> 0; };
+const rec = () => day ? mem.day && mem.day.d === day ? mem.day.best : 0 : mem.recs[map] || 0;
+const setRec = n => { if (day) mem.day = {d: day, best: n}; else mem.recs[map] = n; };
+const isBoss = () => level % 5 === 0;
+function shieldHit(e){                                     // lo scudo para un colpo; e = chi ha colpito, se c'è
+  shield = false; safe = 1.6; buzz(60); beep(900, 300, .25, 'square', .06); hiss(.3, 3000, 600, .08); ring(hero, C.c, 34); spark(hero, C.c, 20, 60); if (e && !e.boss) e.eyes = true; powers(); }
+function lose(){ mode = 'dying'; hold = 1.4; lives--; hurt = true; save(); buzz(220); spark(hero, skin()[0], 40, 70); beep(700, 60, .9, 'sawtooth', .06); hiss(.5, 1200, 80, .14); ring(hero, '#ff6b6b', 60); shake = .35; hud(); }
+function levelUp(boss){
+  mode = 'clear'; hold = 2.2; add(boss ? 2000 + level * 200 : level * 500); say(boss ? L('Boss sconfitto!', 'Boss defeated!') : L('Carica!', 'Charged!')); tune([523, 659, 784, 1047, 784, 1047], .11); hud();
+  win('full'); if (!hurt) win('clean'); if (day) win('day'); if (level >= 10) win('l10'); }
+function grab(k){
+  add(100); pop(hero, {shield: L('Scudo', 'Shield'), turbo: 'Turbo', magnet: L('Calamita', 'Magnet'), shock: L('Scarica', 'Shock')}[k]); buzz(25); tune([440, 660, 880], .06); ring(hero, C.w, 26);
+  if (!mem.st.pows.includes(k)) mem.st.pows.push(k); if (mem.st.pows.length === 4) win('pows');
+  if (k === 'shield') shield = true; if (k === 'turbo') turbo = 6; if (k === 'magnet') magnet = 9; if (k === 'shock'){ frozen = 4.5; flash = .15; hiss(.5, 3500, 300, .12); ring(hero, C.v, 80); } powers(); }
+function drop(){                                           // fa comparire un potere non troppo lontano
+  const t = tile(hero), c = []; for (let y = 1; y < tr - 1; y++) for (let x = 1; x < tc - 1; x++){ const d = dist(x, y, t[0], t[1]); if (d > 3 && d < 11 && open(x, y) && !haz[y][x] && dots[y][x] !== 2) c.push([x, y]); }
+  if (!c.length) return; const [x, y] = c[Math.floor(Math.random() * c.length)]; item = {k: POWS[Math.floor(Math.random() * 4)], hx: x, hy: y, x: x * TU, y: y * TU, t: 13}; beep(500, 900, .12, 'triangle', .05); }
+let drawnP = '';
+function powers(){                                         // poteri attivi, al posto del record in alto a destra
+  const on = [shield && ['shield', 1], turbo > 0 && ['turbo', turbo / 6], magnet > 0 && ['magnet', magnet / 9], frozen > 0 && ['shock', frozen / 4.5]].filter(Boolean), id = on.map(o => o[0] + Math.ceil(o[1] * 12)).join(); if (id === drawnP) return; drawnP = id;
+  $('pw').hidden = !on.length; $('best').hidden = !!on.length; const s = $('pw').getContext('2d'); s.clearRect(0, 0, 60, 15); on.forEach(([k, v], i) => { const x = 60 - 15 * (on.length - i); s.drawImage(spr(POW[k]), x + 1, 0); s.fillStyle = '#0b0a1f'; s.fillRect(x + 1, 13, 12, 2); s.fillStyle = C.g; s.fillRect(x + 1, 13, Math.ceil(v * 12), 2); }); }
+function extras(dt){                                       // tutto quello che scorre nel tempo: poteri, pericoli, boss
+  if (safe > 0) safe -= dt; if (turbo > 0) turbo -= dt; if (magnet > 0) magnet -= dt; if (frozen > 0) frozen -= dt; powers();
+  if (item && (item.t -= dt) <= 0) item = null;
+  if (!item && 1 - left / total > .1 + nextItem * .19 && nextItem < 5){ nextItem++; drop(); }
+  if (isBoss() && !bolts.some(b => dots[b[1]][b[0]] === 2) && power <= 0 && (bossBolt += dt) > 4){ bossBolt = 0; const b = bolts[Math.floor(Math.random() * bolts.length)]; if (!dots[b[1]][b[0]]) left++; dots[b[1]][b[0]] = 2; beep(300, 900, .2, 'triangle', .05); }
+  if (magnet > 0 && (pullIn -= dt) <= 0){ pullIn = .05; const t = tile(hero); let b = null, m = 3.3; for (let y = t[1] - 3; y <= t[1] + 3; y++) for (let x = t[0] - 3; x <= t[0] + 3; x++) if ((dots[y] || [])[wrap(x)] === 1){ const d = Math.hypot(x - t[0], y - t[1]); if (d < m){ m = d; b = [wrap(x), y]; } }
+    if (b){ const ux = t[0] - b[0], uy = t[1] - b[1]; parts.push({x: b[0] * T + 4, y: b[1] * T + 4, vx: ux * T / .15, vy: uy * T / .15, t: .15, col: C.dot}); take(b[0], b[1]); if (mode !== 'play') return; } }
+  const k = mem.look.t; if (k && !calm.matches && (hero.dx || hero.dy) && (trailIn -= dt) <= 0 && parts.length < 130){ trailIn = .03; const r = Math.random() - .5; parts.push({x: hero.x / U + 4 + r * 4, y: hero.y / U + 4 + (Math.random() - .5) * 4, vx: r * 8, vy: k === 2 ? -14 : k === 3 ? -8 : r * 6, t: k === 4 ? .6 : .4, col: k === 1 ? '#fffbe0' : k === 2 ? ['#ff7a1f', '#ffd23f', '#ff4d2a'][Math.random() * 3 | 0] : k === 3 ? '#9fe8ff' : RAIN[Math.floor(time * 14) % 12][0]}); }
+  const h = under0(hero); if (h && phase(h) === 2 && safe <= 0){ if (shield) shieldHit(null); else lose(); }
+}
+function foeAim(e, t, h){                                  // dove vuole andare: è qui che ogni scarabeo ha il suo carattere
+  if (e.kind === 1) return [h[0] + 4 * hero.dx, h[1] + 4 * hero.dy];                     // furbo: ti taglia la strada
+  if (e.kind === 2 && dist(t[0], t[1], h[0], h[1]) > 6){ let b = null, m = 1e9; for (const q of bolts) if (dots[q[1]][q[0]] === 2){ const d = dist(t[0], t[1], q[0], q[1]); if (d < m){ m = d; b = q; } } if (b) return b; }   // guardiano: gira attorno al fulmine
+  return h;
+}
+const inLine = (t, h) => { if (t[0] !== h[0] && t[1] !== h[1] || dist(...t, ...h) > 9) return false; const vx = Math.sign(h[0] - t[0]), vy = Math.sign(h[1] - t[1]); for (let x = t[0], y = t[1]; x !== h[0] || y !== h[1]; x += vx, y += vy) if (!open(x, y)) return false; return true; };
 
 // ---- movimento
 function heroAuto(){                                       // la scintilla gioca da sola, come nello sfondo di Voltly
   const t = tile(hero), bad = new Set(), seen = new Set([t[0] + t[1] * tc]), q = [[t[0], t[1], null]];
   for (const e of foes){ if (e.scared || e.eyes || e.wait > 0) continue; const f = tile(e); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (Math.abs(a) + Math.abs(b) <= 2) bad.add(wrap(f[0] + a) + (f[1] + b) * tc); }
+  for (const h of hzs) if (CYCLE[h.k] && phase(h) && (h.x !== t[0] || h.y !== t[1])) bad.add(h.x + h.y * tc);
   for (let i = 0; i < q.length; i++){
     const [x, y, first] = q[i];
     if (i && (dots[y][x] || power > 2 && foes.some(e => { const f = tile(e); return e.scared && f[0] === x && f[1] === y; }))) return first;
@@ -314,6 +441,7 @@ function heroAuto(){                                       // la scintilla gioca
 function heroTurn(){
   if (mode === 'demo') return heroAuto();
   const t = tile(hero);
+  if (slides() && open(t[0] + hero.dx, t[1] + hero.dy)) return [hero.dx, hero.dy];
   if (want && open(t[0] + want[0], t[1] + want[1])) return want;
   return open(t[0] + hero.dx, t[1] + hero.dy) ? [hero.dx, hero.dy] : [0, 0];
 }
@@ -327,8 +455,10 @@ function foeTurn(e){
   const roam = time % 23 < 5;                              // ogni tanto lasciano respiro e tornano verso un angolo
   let tx = h[0], ty = h[1];
   if (roam){ tx = e.kind & 1 ? 1 : tc - 2; ty = e.kind & 2 ? tr - 2 : 1; }
-  else if (e.kind === 1){ tx += 3 * hero.dx; ty += 3 * hero.dy; }
-  if (Math.random() < (e.scared ? .3 : e.kind === 2 ? .5 : Math.max(.04, .22 - level * .03))) return o[Math.floor(Math.random() * o.length)];
+  else [tx, ty] = foeAim(e, t, h);
+  if (e.kind >= 3 && !e.scared && e.rest <= 0 && inLine(t, h)){ e.dash = e.boss ? 1 : 1.3; e.rest = 4.5; if (mode === 'play') beep(240, 700, .18, 'sawtooth', .04); }   // scattista: se ti vede, parte di corsa
+  if (e.dash > 0){ tx = h[0]; ty = h[1]; }
+  if (Math.random() < (e.scared ? .3 : e.dash > 0 ? 0 : e.kind === 3 ? .35 : Math.max(.04, .22 - level * .03))) return o[Math.floor(Math.random() * o.length)];
   const cost = v => dist(t[0] + v[0], t[1] + v[1], tx, ty) * (e.scared ? -1 : 1) + Math.random() * .4;
   return o.map(v => [cost(v), v]).sort((a, b) => a[0] - b[0])[0][1];
 }
@@ -345,33 +475,38 @@ function move(e, sp, turn, after){
 }
 // svolta subito: se il gesto arriva poco prima o poco dopo l'incrocio (mezza casella) la scintilla taglia l'angolo, invece di aspettare l'incrocio dopo
 function corner(){
-  if (mode !== 'play' || !want || !(hero.dx || hero.dy) || (want[0] !== 0) === (hero.dx !== 0) || hero.x < 0 || hero.x > (tc - 1) * TU) return;
+  if (mode !== 'play' || !want || !(hero.dx || hero.dy) || (want[0] !== 0) === (hero.dx !== 0) || hero.x < 0 || hero.x > (tc - 1) * TU || slides()) return;
   const horiz = hero.dx !== 0, s = horiz ? hero.dx : hero.dy, p = horiz ? hero.x : hero.y, rem = p % TU; if (!rem) return;
   const past = s > 0 ? rem : TU - rem, go = (c, ahead) => {
     const X = horiz ? c : hero.x / TU, Y = horiz ? hero.y / TU : c; if (!open(X, Y) || !open(X + want[0], Y + want[1])) return false;
     const ox = hero.x + hero.ox, oy = hero.y + hero.oy, k = ahead ? 0 : past;
-    hero.x = X * TU; hero.y = Y * TU; if (ahead) eat(); if (mode !== 'play') return true;
+    hero.x = X * TU; hero.y = Y * TU; if (ahead) eat(); if (mode !== 'play' || hero.x !== X * TU || hero.y !== Y * TU) return true;
     [hero.dx, hero.dy] = want; hero.x += want[0] * k; hero.y += want[1] * k; hero.ox = ox - hero.x; hero.oy = oy - hero.y; return true; };
   const base = s > 0 ? Math.floor(p / TU) : Math.ceil(p / TU);
   if (past <= 34 && go(base, false)) return;
   if (TU - past <= 30) go(base + s, true);
 }
-function add(n){ if (mode === 'demo') return; score += n; if (!extra && score >= 10000){ extra = true; lives++; tune([660, 880, 1320], .09); hud(); } }
+function add(n){ if (mode === 'demo') return; score += n; if (!extra && score >= 10000){ extra = true; lives++; tune([660, 880, 1320], .09); hud(); win('ten'); } }
 const pop = (e, s) => pops.push({x: e.x / U, y: e.y / U, s, t: .9});
 function spark(e, col, n, v = 40){ if (calm.matches) return; n = Math.min(n, 140 - parts.length); while (n-- > 0){ const a = Math.random() * 6.283, s = v * (.3 + Math.random()); parts.push({x: e.x / U + 4, y: e.y / U + 4, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: .3 + Math.random() * .5, col}); } }
 function eat(){
-  const [x, y] = tile(hero), v = dots[y][x];
+  const [x, y] = tile(hero);
+  if (item && item.hx === x && item.hy === y){ const k = item.k; item = null; grab(k); }
   if (bonus && bonus.hx === x && bonus.hy === y){ const n = 300 + 200 * level; add(n); pop(hero, n); bonus = null; tune([523, 784, 1047], .07); }
-  if (!v) return;
+  take(x, y);
+  const h = at0(x, y); if (mode === 'play' && h && h.k === 'warp'){ spark(hero, C.v, 16, 50); ring(hero, C.v, 24); hero.x = h.to.x * TU; hero.y = h.to.y * TU; hero.ox = hero.oy = 0; beep(300, 1400, .25, 'sine', .07); hiss(.3, 600, 3000, .06); buzz(20); ring(hero, C.v, 24); look(1); take(h.to.x, h.to.y); }
+}
+function take(x, y){
+  const v = dots[y][x]; if (!v) return;
   dots[y][x] = 0; left--;
   if (v === 1){ add(10); waka ^= 1; const q = 1 + (map % 5) * .12; beep((waka ? 330 : 440) * q, (waka ? 440 : 330) * q, .05, SONGS[map].w === 'sine' ? 'triangle' : 'square', .03); if (waka) spark(hero, C.dot, 2, 22); }
   else { add(50); power = Math.max(2.5, 7.5 - level * .5); chain = 0; flash = .15; beep(180, 900, .35, 'sawtooth', .04); hiss(.7, 900, 90, .16); ring(hero, C.y, 46); spark(hero, C.y, 14, 60);
-    for (const e of foes) if (!e.eyes && e.wait <= 0){ e.scared = true; } }
+    for (const e of foes) if (!e.eyes && e.wait <= 0){ e.scared = true; } buzz(25); }
   const done = 1 - left / total, quarter = Math.floor(done * 4);
   if (quarter > charge && left){ charge = quarter; beep(660, 660, .07, 'triangle', .06); beep(880 + quarter * 110, 880 + quarter * 110, .12, 'triangle', .06, .08); ring(hero, C.g, 20); }
   if (done > (given ? .75 : .4) && given < 2){ given++; bonus = {hx: hero.hx, hy: hero.hy, x: hero.hx * TU, y: hero.hy * TU, t: 9}; }
   hud();
-  if (!left) if (mode === 'demo') build(); else { mode = 'clear'; hold = 2.2; add(level * 500); say(L('Carica!', 'Charged!')); tune([523, 659, 784, 1047, 784, 1047], .11); hud(); }
+  if (!left) if (mode === 'demo') build(); else levelUp(false);
 }
 function step(dt){
   if (shake > 0) shake -= dt; for (const q of rings) q.t += dt * 2.2; if (rings.length) rings = rings.filter(q => q.t < 1);
@@ -385,19 +520,27 @@ function step(dt){
   if (power > 0 && (power -= dt) <= 0) for (const e of foes) e.scared = false;
   if (bonus && (bonus.t -= dt) <= 0) bonus = null;
   const up = Math.min(8, level - 1);
+  if (mode === 'play'){ extras(dt); if (mode !== 'play') return; }
   corner(); const ease = Math.exp(-24 * dt); hero.ox *= ease; hero.oy *= ease;
   if (mode !== 'play' && mode !== 'demo') return;
-  if (want && mode === 'play' && (hero.dx || hero.dy) && want[0] === -hero.dx && want[1] === -hero.dy) [hero.dx, hero.dy] = want;
-  move(hero, (mode === 'demo' ? 30 : 59 + up) * dt, heroTurn, eat);
+  if (want && mode === 'play' && !slides() && (hero.dx || hero.dy) && want[0] === -hero.dx && want[1] === -hero.dy) [hero.dx, hero.dy] = want;
+  move(hero, (mode === 'demo' ? 30 : (59 + up) * (turbo > 0 ? 1.35 : 1) * slope(hero)) * dt, heroTurn, eat);
   if (hero.dx || hero.dy) face = hero.dx ? 1 - hero.dx : 2 - hero.dy;
   if (mode !== 'play' && mode !== 'demo') return;
   for (const e of foes){
     if (e.wait > 0){ e.wait -= dt; continue; }
-    move(e, (e.eyes ? 95 : e.scared ? 26 : (mode === 'demo' ? 22 : 45 + up * 1.9) - e.kind * 1.2) * dt, foeTurn);
-    if (e.eyes || e.wait > 0 || Math.abs(hero.x - e.x) > 5 * U || Math.abs(hero.y - e.y) > 5 * U) continue;
-    if (e.scared){ e.scared = false; e.eyes = true; const n = 200 << chain++; add(n); pop(e, n); spark(e, FOEC[e.kind][0], 16, 50); for (let i = 0; i <= chain; i++) beep(300 + 150 * i, 600 + 220 * i, .09, 'square', .04, i * .06); ring(e, FOEC[e.kind][0], 24); hud(); }
+    if (e.dash > 0) e.dash -= dt; else if (e.rest > 0) e.rest -= dt;
+    if (frozen > 0 && !e.eyes) continue;                   // scarica elettrica: fermi e innocui
+    move(e, (e.eyes ? 95 : e.scared ? 26 : ((mode === 'demo' ? 22 : e.boss ? 41 + up : 45 + up * 1.9 - e.kind * 1.2) * (e.dash > 0 ? 1.4 : 1))) * (e.eyes || mode === 'demo' ? 1 : slope(e)) * dt, foeTurn);
+    const near = (e.boss ? 8 : 5) * U; if (e.eyes || e.wait > 0 || Math.abs(hero.x - e.x) > near || Math.abs(hero.y - e.y) > near) continue;
+    if (e.scared && e.boss){                               // il boss resiste a tre colpi, uno per fulmine
+      e.hp--; e.scared = false; e.eyes = true; power = 0; for (const q of foes) q.scared = false; add(500); pop(e, 500); buzz(70); shake = .3; spark(e, FOEC[4][0], 40, 80); ring(e, FOEC[4][0], 50); beep(200, 60, .4, 'sawtooth', .08); hiss(.4, 900, 100, .14); hud();
+      if (e.hp <= 0){ levelUp(true); win('boss'); return; } }
+    else if (e.scared){ e.scared = false; e.eyes = true; const n = 200 << chain++; add(n); pop(e, n); spark(e, FOEC[e.kind][0], 16, 50); for (let i = 0; i <= chain; i++) beep(300 + 150 * i, 600 + 220 * i, .09, 'square', .04, i * .06); ring(e, FOEC[e.kind][0], 24); if (mode === 'play'){ buzz(35); mem.st.foes++; if (chain >= 4) win('four'); if (mem.st.foes >= 100) win('hund'); } hud(); }
     else if (mode === 'demo'){ place(); return; }
-    else { mode = 'dying'; hold = 1.4; lives--; save(); spark(hero, C.y, 40, 70); beep(700, 60, .9, 'sawtooth', .06); hiss(.5, 1200, 80, .14); ring(hero, '#ff6b6b', 60); shake = .35; hud(); return; }
+    else if (safe > 0) continue;
+    else if (shield) shieldHit(e);
+    else { lose(); return; }
   }
 }
 
@@ -486,10 +629,11 @@ const thumbs = [];
 function thumb(m){ return thumbs[m] = thumbs[m] || paint(m, gen(m, seed(0x5EED51 + m * 104729))); }
 const tg = hz => calm.matches ? 0 : Math.floor(performance.now() / 500 * hz) & 1;
 function box(x, y, w, h, col){ g.fillStyle = col; g.fillRect(Math.round(x * K), Math.round(y * K), Math.round(w * K), Math.round(h * K)); }
-function put(s, e, dy = 0){                               // disegni da 12 pixel centrati sulla casella da 8; nella galleria si vedono da tutti e due i lati
-  const x = e.x / U - 2, y = e.y / U - 2 + dy, W = tc * T;
-  for (const q of [x, x - W, x + W]) if (q > -12 && q < W) g.drawImage(s, Math.round(q * K), Math.round(y * K), 12 * K, 12 * K);
+function put(s, e, dy = 0, z = 1){                               // disegni da 12 pixel centrati sulla casella da 8; nella galleria si vedono da tutti e due i lati
+  const x = e.x / U + 4 - 6 * z, y = e.y / U + 4 - 6 * z + dy, W = tc * T;
+  for (const q of [x, x - W, x + W]) if (q > -12 * z && q < W) g.drawImage(s, Math.round(q * K), Math.round(y * K), 12 * K * z, 12 * K * z);
 }
+const look3 = e => frozen > 0 ? ICED : e.scared ? power < 2 && tg(3) ? PALE : SCARED : e.dash > 0 && tg(6) ? [C.w, FOEC[e.kind][0]] : FOEC[e.kind], ICED = ['#a8e0ff', '#4a90c0'];
 function pupils(e, cols, r, h, dn){ const X = e.x / U - 2, Y = e.y / U - 2; for (const c of cols) box(X + c + (e.dx > 0 ? 1 : 0), Y + r + (e.dy > 0 || dn ? 1 : 0), 1, h, C.k); }
 const halos = {};
 function glow(e, col, r){                                // alone preparato una volta sola
@@ -543,6 +687,7 @@ function draw3(){
   let px = ((hero.x + hero.ox) / U + 4) / T, py = ((hero.y + hero.oy) / U + 4) / T, pull = .3;     // l'occhio sta un po' indietro, senza entrare nei muri
   while (pull > 0 && !open(Math.floor(px - dx * (pull + .08)), Math.floor(py - dy * (pull + .08)))) pull -= .04;
   px -= dx * Math.max(0, pull); py -= dy * Math.max(0, pull);
+  for (const h of hzs){ const c = hframe(h); if (h.seen === c && h.on === floor) continue; h.seen = c; h.on = floor; const b = sees.get(c) || bits(c); sees.set(c, b); for (let j = 0; j < T; j++) floor.set(b.subarray(j * T, j * T + T), ((h.y * T + j) * tc + h.x) * T); }
   const turn = ang / 6.28318 * 512;
   for (let x = 0; x < W; x++){ const u = Math.floor(turn + Math.atan((x - W / 2) / F) / 6.28318 * 512) & 511; for (let y = 0, i = x; y < HZ && y < H; y++, i += W) buf[i] = sky[Math.min(127, y * 128 / HZ | 0) * 512 + u]; }
   for (let y = Math.max(0, HZ); y < H; y++){
@@ -564,7 +709,9 @@ function draw3(){
   const dot = pix(DOT), bolt = pix(BOLT); for (let y = Math.max(0, py - 15 | 0); y < Math.min(tr, py + 16); y++) for (let x = 0; x < tc; x++){ const v = dots[y][x]; if (v) see(x + .5, y + .5, v === 1 ? dot : bolt, v === 1 ? .4 : .62, v === 1 ? .12 : .14 + .05 * tg(2)); }
   const mid = e => [(e.x / U + 4) / T, (e.y / U + 4) / T];
   if (bonus && (bonus.t > 2.5 || !tg(4))) see(...mid(bonus), pix(CELL), .6, .1 + .05 * tg(1.5));
-  if (mode !== 'clear') for (const e of foes) see(...mid(e), e.eyes ? pix(EYES, 'v', true) : pix(FOE[tg(3)], e.scared ? power < 2 && tg(3) ? PALE : SCARED : FOEC[e.kind], true), .86, 0, e.wait > 0);
+  if (item && (item.t > 3 || !tg(4))) see(...mid(item), pix(POW[item.k]), .6, .12 + .05 * tg(2));
+  for (const h of hzs) if (h.k === 'warp' || phase(h) === 2) see(h.x + .5, h.y + .5, pix(RISE[h.k]), .85, 0);
+  if (mode !== 'clear') for (const e of foes) see(...mid(e), e.eyes ? pix(EYES, 'v', true) : e.boss ? pix(BOSS[tg(3)], look3(e)) : pix(FOE[tg(3)], look3(e), true), e.boss && !e.eyes ? 1.35 : .86, 0, e.wait > 0);
   list.sort((a, b) => b[0] - a[0]);
   for (const [z, side, p, size, lift, ghost] of list){
     const h = F / z * size, X = W / 2 + side - h / 2, Y = HZ + (EYE - lift) * F / z - h, s = Math.max(90, lit(z)), q = 12 / h, x0 = Math.max(0, Math.ceil(X)), x1 = Math.min(W, Math.ceil(X + h)), y0 = Math.max(0, Math.ceil(Y)), y1 = Math.min(H, Math.ceil(Y + h));
@@ -575,6 +722,7 @@ function draw3(){
   if (flash > 0 && !calm.matches) r(0, 0, W, H, 'rgba(255,240,168,.3)');
   if (mode === 'dying'){ r(0, 0, W, H, `rgba(150,10,40,${Math.min(.8, (1.4 - hold) * .7)})`); } else if (mode === 'clear' && tg(3)) r(0, 0, W, H, 'rgba(61,220,87,.25)');
   if (power > 0 && (power > 2 || tg(3))){ r(0, 0, W, 3, C.y); r(0, H - 3, W, 3, C.y); r(0, 0, 3, H, C.y); r(W - 3, 0, 3, H, C.y); }
+  if (shield || safe > 0 && tg(8)){ for (const [x, y] of [[0, 0], [W - 24, 0], [0, H - 24], [W - 24, H - 24]]){ r(x, y ? H - 5 : 0, 24, 5, C.c); r(x ? W - 5 : 0, y, 5, 24, C.c); } }
   // frecce: gialla = svolta prenotata, azzurre = strade aperte quando si è fermi; ai lati e in basso i colori degli scarabei vicini fuori dalla vista
   const arrow = (x, y, d, c) => { for (const [o, k] of [[1, '#000'], [0, c]]) for (let i = 0; i < 7; i++) r(x + d * i + o, y - 7 + i + o, 3, 15 - 2 * i, k); };
   if (mode === 'play' || mode === 'ready'){
@@ -585,10 +733,10 @@ function draw3(){
   }
   // mappa piccola: chiare le strade ancora da mangiare
   const n = Math.max(2, Math.min(3, W * .36 / tc | 0)), MX = W - tc * n - 6, MY = 6;
-  if (eye3.left !== left){ eye3.left = left; const s = eye3.mini.getContext('2d'); for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++){ s.fillStyle = wall[y][x] ? '#5a54b8' : dots[y][x] === 2 ? C.y : dots[y][x] ? '#1c6f8c' : '#0b0a1f'; s.fillRect(x, y, 1, 1); } }
+  if (eye3.left !== left){ eye3.left = left; const s = eye3.mini.getContext('2d'); for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++){ s.fillStyle = wall[y][x] ? '#5a54b8' : haz[y][x] && dots[y][x] !== 2 ? HZC[haz[y][x].k] : dots[y][x] === 2 ? C.y : dots[y][x] ? '#1c6f8c' : '#0b0a1f'; s.fillRect(x, y, 1, 1); } }
   r(MX - 2, MY - 2, tc * n + 4, tr * n + 4, C.k); g.globalAlpha = .88; g.drawImage(eye3.mini, MX, MY, tc * n, tr * n); g.globalAlpha = 1;
   const pin = (e, c) => { const [x, y] = mid(e); r(MX + x * n - 2, MY + y * n - 2, 4, 4, '#000'); r(MX + x * n - 1.5, MY + y * n - 1.5, 3, 3, c); };
-  if (bonus) pin(bonus, C.g); for (const e of foes) if (!e.eyes) pin(e, e.scared ? SCARED[0] : FOEC[e.kind][0]);
+  if (bonus) pin(bonus, C.g); if (item) pin(item, C.v); for (const e of foes) if (!e.eyes) pin(e, e.scared ? SCARED[0] : FOEC[e.kind][0]);
   pin(hero, C.w); { const [x, y] = mid(hero), v = DIRS[face]; r(MX + x * n - 1 + v[0] * 4, MY + y * n - 1 + v[1] * 4, 2, 2, C.y); }
   g.font = '16px VoltlyPixel,monospace'; g.textAlign = 'center'; for (const p of pops){ const y = H * .36 - (.9 - p.t) * 24; g.fillStyle = '#000'; g.fillText(p.s, W / 2 + 1, y + 1); g.fillStyle = C.w; g.fillText(p.s, W / 2, y); }
 }
@@ -598,18 +746,20 @@ function draw(){
   g.setTransform(1, 0, 0, 1, -ox, -oy); g.imageSmoothingEnabled = false;
   g.globalAlpha = 1; g.fillStyle = MAPS[map].bg; g.fillRect(ox, oy, cv.width, cv.height);
   g.globalAlpha = mode === 'clear' && tg(3) ? .35 : 1; g.drawImage(stat, 0, 0, tc * T * K, tr * T * K); g.globalAlpha = 1;
+  for (const h of hzs) if (h.x * T > cam.x - T && h.x * T < cam.x + vw && h.y * T > cam.y - T && h.y * T < cam.y + vh) g.drawImage(hframe(h), h.x * T * K, h.y * T * K, T * K, T * K);
   if (flash > 0 && !calm.matches){ g.fillStyle = 'rgba(255,240,168,.18)'; g.fillRect(ox, oy, cv.width, cv.height); }
-  if (mode !== 'dying') glow(hero, power > 0 ? 'rgba(255,210,63,.45)' : 'rgba(255,210,63,.22)', power > 0 ? 30 : 20);
+  if (mode !== 'dying') glow(hero, power > 0 ? 'rgba(255,210,63,.45)' : mem.look.c && COLORS[mem.look.c][2] ? COLORS[mem.look.c][2] + '38' : 'rgba(255,210,63,.22)', power > 0 ? 30 : 20);
   ambient(vw, vh);
   for (let y = Math.max(0, Math.floor(cam.y / T) - 1); y < Math.min(tr, (cam.y + vh) / T + 1); y++) for (let x = Math.max(0, Math.floor(cam.x / T) - 1); x < Math.min(tc, (cam.x + vw) / T + 1); x++){ const v = dots[y][x]; if (v === 1) box(x * T + 3, y * T + 3, 2, 2, C.dot); else if (v === 2) put(spr(BOLT), {x: x * TU, y: y * TU}, tg(2)); }
   if (bonus && (bonus.t > 2.5 || !tg(4))) put(spr(CELL), bonus, tg(1.5));
+  if (item && (item.t > 3 || !tg(4))){ glow(item, 'rgba(246,243,255,.3)', 12); put(spr(POW[item.k]), item, tg(2)); }
   for (const e of foes){
     if (mode === 'clear') break;
     if (e.eyes){ put(spr(EYES), e); pupils(e, [2, 8], 4, 2); continue; }
-    g.globalAlpha = e.wait > 0 ? .45 : 1;
-    put(spr(FOE[tg(3)], e.scared ? power < 2 && tg(3) ? PALE : SCARED : FOEC[e.kind]), e); pupils(e, [2, 8], 4, 2, e.scared); g.globalAlpha = 1;
+    g.globalAlpha = e.wait > 0 ? .45 : 1; if (e.boss){ put(spr(BOSS[tg(3)], look3(e)), e, frozen > 0 ? 0 : tg(3), 2); g.globalAlpha = 1; continue; }
+    put(spr(FOE[tg(3)], look3(e)), e); pupils(e, [2, 8], 4, 2, e.scared); g.globalAlpha = 1;
   }
-  if (mode !== 'dying' && !(mode === 'over')){ const v = {x: hero.x + hero.ox, y: hero.y + hero.oy, dx: hero.dx, dy: hero.dy}; put(spr(HERO[tg(3)]), v); pupils(v, [4, 7], 5, 2); }
+  if (mode !== 'dying' && !(mode === 'over')){ const v = {x: hero.x + hero.ox, y: hero.y + hero.oy, dx: hero.dx, dy: hero.dy}; if (safe <= 0 || tg(8)) put(me(tg(3)), v); pupils(v, [4, 7], 5, 2); if (shield){ const X = v.x / U - 3, Y = v.y / U - 3; for (const [a, b, c, d] of [[3, 0, 8, 1], [3, 13, 8, 1], [0, 3, 1, 8], [13, 3, 1, 8], [1, 1, 2, 2], [11, 1, 2, 2], [1, 11, 2, 2], [11, 11, 2, 2]]) box(X + a, Y + b, c, d, C.c); } }
   if (power > 0 && mode === 'play' && Math.random() < .35) spark(hero, Math.random() < .5 ? C.y : '#fffbe0', 1, 14);
   for (const q of rings){ const d = q.r * q.t, n = 20; g.globalAlpha = 1 - q.t; for (let i = 0; i < n; i++) box(Math.round(q.x + Math.cos(i / n * 6.283) * d), Math.round(q.y + Math.sin(i / n * 6.283) * d), 2, 2, q.col); g.globalAlpha = 1; }
   for (const p of parts) box(p.x, p.y, 1.5, 1.5, p.col);
@@ -625,9 +775,9 @@ function draw(){
 let shown = -1, charge = 0, rings = [], shake = 0;
 const ring = (e, col, r) => { if (!calm.matches && mode !== 'demo') rings.push({x: e.x / U + 4, y: e.y / U + 4, col, r, t: 0}); };   // onda quadrettata che si allarga
 function hud(){
-  if (mode !== 'demo' && score > (mem.recs[map] || 0))mem.recs[map] = score;      // si salva a fine vita, livello o pausa: scrivere a ogni puntino rallentava
-  $('score').textContent = score; $('lvl').textContent = note || L('Livello ', 'Level ') + level; $('lvl').classList.toggle('hi', !!note); $('best').textContent = 'Top ' + (mem.recs[map] || 0);
-  const l = $('lives').getContext('2d'); l.clearRect(0, 0, 60, 12); for (let i = 0; i < Math.min(4, lives); i++) l.drawImage(spr(HERO[0]), i * 14, 0);
+  if (mode !== 'demo' && score > rec()) setRec(score);      // si salva a fine vita, livello o pausa: scrivere a ogni puntino rallentava
+  $('score').textContent = score; $('lvl').textContent = note || (foes[0] && foes[0].boss ? 'Boss ' + foes[0].hp + '/3' : L('Livello ', 'Level ') + level); $('lvl').classList.toggle('hi', !!note); $('best').textContent = 'Top ' + rec();
+  const l = $('lives').getContext('2d'); l.clearRect(0, 0, 60, 12); for (let i = 0; i < Math.min(4, lives); i++) l.drawImage(spr(HEROA[0], COLORS[mem.look.c][2] ? COLORS[mem.look.c].slice(2) : RAIN[(i * 4) % 12]), i * 14, 0);
   l.canvas.setAttribute('aria-label', L('Vite: ', 'Lives: ') + lives);
   // la batteria di Voltly: dieci segmenti, rossa, gialla e verde, si carica con i puntini
   const n = Math.floor((1 - left / total) * 10); if (n === shown) return; shown = n;
@@ -640,12 +790,17 @@ function hud(){
 
 // ---- schermate
 function say(s){ note = s; hud(); }              // gli avvisi stanno in alto, mai sopra il labirinto
-function ready(){ mode = 'ready'; hold = 1; say(L('Pronti!', 'Ready!')); }
+function ready(){ mode = 'ready'; hold = 1; say(foes[0].boss ? 'Boss!' : L('Pronti!', 'Ready!'));
+  if (foes[0].boss && foes[0].hp === 3 && !hurt) toast(L('Arriva il boss! Colpiscilo 3 volte: prendi un fulmine e toccalo', 'Boss level! Hit it 3 times: take a bolt, then touch it'));
+  else if (HAZ[map] && !mem.tips.includes(map)){ mem.tips.push(map); toast(TIPS()[HAZ[map]]); } }
 const SND = () => [L('Suoni: no', 'Sound: off'), L('Suoni: solo effetti', 'Sound: effects only'), L('Suoni e musica', 'Sound and music')];
 const mapName = i => (MAPS[i] || MAPS[0])[lang], back0 = () => [L('Indietro', 'Back'), goBack, 1];
-const HOW = () => [mem.fp ? L('Scorri: su avanti, a destra o a sinistra giri, giù torni indietro', 'Swipe: up goes ahead, left or right turns, down turns back') : L('Scorri il dito per guidare la scintilla', 'Swipe to steer the spark'), L('Mangia i puntini e carica la batteria al 100%', 'Eat the dots and charge the battery to 100%'), L('Scappa dagli scarabei', 'Run away from the beetles'), L('Col fulmine li mangi tu, per qualche secondo', 'With a bolt you can eat them for a few seconds'), L('Le pile che compaiono valgono punti extra', 'The batteries that appear are worth extra points')];
+const HOW = () => [[me(0), spr(DOT), spr(FOE[0], FOEC[1]), spr(BOLT), spr(CELL)], [mem.fp ? L('Scorri: su avanti, a destra o a sinistra giri, giù torni indietro', 'Swipe: up goes ahead, left or right turns, down turns back') : L('Scorri il dito per guidare la scintilla', 'Swipe to steer the spark'), L('Mangia i puntini e carica la batteria al 100%', 'Eat the dots and charge the battery to 100%'), L('Scappa dagli scarabei', 'Run away from the beetles'), L('Col fulmine li mangi tu, per qualche secondo', 'With a bolt you can eat them for a few seconds'), L('Le pile che compaiono valgono punti extra', 'The batteries that appear are worth extra points')]];
+const FOES = () => [[...FOE.slice(0, 1).flatMap(f => [0, 1, 2, 3].map(i => spr(f, FOEC[i]))), spr(BOSS[0], FOEC[4])], [L('Cacciatore: ti segue sempre', 'Hunter: always follows you'), L('Furbo: prova a tagliarti la strada', 'Sly: tries to cut you off'), L('Guardiano: sta vicino ai fulmini', 'Guard: stays near the bolts'), L('Scattista: se ti vede, corre', 'Sprinter: dashes when it sees you'), L('Boss: ogni 5 livelli. Prendi un fulmine e toccalo, 3 volte', 'Boss: every 5 levels. Take a bolt and touch it, 3 times')]];
+const PWS = () => [POWS.map(k => spr(POW[k])), [L('Scudo: ti salva da un colpo', 'Shield: saves you from one hit'), L('Turbo: corri più veloce', 'Turbo: you run faster'), L('Calamita: attira i puntini vicini', 'Magnet: pulls in nearby dots'), L('Scarica: blocca tutti gli scarabei', 'Shock: freezes all the beetles')]];
+const HZS = () => { const t = TIPS(); return [Object.values(HAZ).map(k => hart(k, 0, CYCLE[k] ? 2 : 0, 0)), Object.values(HAZ).map(k => t[k])]; };
 // novità di questa versione, mostrate una volta dopo l'aggiornamento
-const NEWS = () => L('\u2022 Nuova vista in prima persona: Opzioni, Vista. Scorri su per andare avanti, a destra o a sinistra per girare, giù per tornare indietro.\n\u2022 Una notifica ti avvisa quando esce una nuova versione, anche a gioco chiuso. Si spegne in Opzioni, Aggiornamenti.', '\u2022 New first-person view: Options, View. Swipe up to go ahead, left or right to turn, down to turn back.\n\u2022 A notification tells you when a new version is out, even with the game closed. Turn it off in Options, Updates.');
+const NEWS = () => L('\u2022 Scarabei con quattro caratteri diversi e un boss ogni cinque livelli.\n\u2022 Quattro poteri: scudo, turbo, calamita e scarica.\n\u2022 Pericoli su otto mappe: lava, ghiaccio, correnti, portali e altri.\n\u2022 Sfida del giorno, con il suo record.\n\u2022 Dieci obiettivi che sbloccano colori e scie.\n\u2022 Vibrazione, si spegne nelle opzioni.', '\u2022 Beetles with four different characters and a boss every five levels.\n\u2022 Four powers: shield, turbo, magnet and shock.\n\u2022 Hazards on eight maps: lava, ice, currents, portals and more.\n\u2022 Daily challenge, with its own best score.\n\u2022 Ten goals that unlock colors and trails.\n\u2022 Vibration, which you can turn off in the options.');
 // ---- aggiornamenti: solo nell'app Android, che fa la richiesta a GitHub, lo scaricamento e i controlli
 function upd(){ try { return JSON.parse(app.state(lang)); } catch (x) { return null; } }
 const DLERR = {network: ['Connessione assente o interrotta.', 'No connection, or it was interrupted.'], space: ['Spazio insufficiente sul telefono.', 'Not enough space on the phone.'], rate: ['GitHub ha ricevuto troppe richieste. Riprova più tardi.', 'GitHub got too many requests. Try again later.'], missing: ['In questa versione non c\'è un file da scaricare.', 'This version has no file to download.'],
@@ -673,28 +828,34 @@ window.aggiorna = () => {
 // tocco sulla notifica: apre gli aggiornamenti; una partita in corso va in pausa
 window.apri = () => { let v = ''; try { v = app.opened(); } catch (x) {} if (v !== 'upd') return; pause(); show('upd'); };
 const VIEWS = {
-  menu: () => { const u = app && upd(); return {items: [
-    mem.run && [L('Continua', 'Continue'), resume, 1, mapName(mem.run.map) + L(', livello ', ', level ') + mem.run.level], [mem.run ? L('Nuova partita', 'New game') : L('Gioca', 'Play'), () => show('maps'), !mem.run],
-    [L('Come si gioca', 'How to play'), () => show('how')], [L('Opzioni', 'Options'), () => show('opt')], u && u.available && [L('Aggiorna alla ', 'Update to ') + u.latest, () => show('upd')],
+  menu: () => { const u = app && upd(), b = mem.day && mem.day.d === today() && mem.day.best; return {duo: true, items: [
+    mem.run && [L('Continua', 'Continue'), resume, 1, (mem.run.day ? L('Sfida, ', 'Challenge, ') : '') + mapName(mem.run.map) + L(', livello ', ', level ') + mem.run.level], [mem.run ? L('Nuova partita', 'New game') : L('Gioca', 'Play'), () => show('maps'), !mem.run],
+    [L('Sfida del giorno', 'Daily maze'), () => start(mix(today()) % MAPS.length, today()), 0, b ? 'Top ' + b : ''], [L('Obiettivi', 'Goals'), () => show('goals')], [L('Come si gioca', 'How to play'), () => show('how')], [L('Opzioni', 'Options'), () => show('opt')], u && u.available && [L('Aggiorna alla ', 'Update to ') + u.latest, () => show('upd')],
     app && app.exit && [L('Esci', 'Exit'), () => { save(); app.exit(); }]]}; },
   news: () => ({ttl: L('Novità', "What's new"), txt: NEWS(), long: true, items: [['OK', () => { mem.ver = upd().version; save(); show('menu'); }, 1]]}),
   upd: () => updView(false), notice: () => updView(true),
   maps: () => ({ttl: L('Mappe', 'Maps'), maps: true, items: [...MAPS.map((m, i) => [m[lang], () => start(i), 0, mem.recs[i] ? String(mem.recs[i]) : '\u00A0', i]), back0()]}),
-  how: () => ({ttl: L('Come si gioca', 'How to play'), how: true, items: [back0()]}),
+  how: () => ({ttl: L('Come si gioca', 'How to play'), how: HOW(), duo: true, items: [[L('Scarabei', 'Beetles'), () => show('foes')], [L('Poteri', 'Powers'), () => show('pw')], [L('Pericoli', 'Hazards'), () => show('hz')], back0()]}),
+  foes: () => ({ttl: L('Scarabei', 'Beetles'), how: FOES(), items: [[L('Indietro', 'Back'), () => show('how'), 1]]}),
+  pw: () => ({ttl: L('Poteri', 'Powers'), how: PWS(), items: [[L('Indietro', 'Back'), () => show('how'), 1]]}),
+  hz: () => ({ttl: L('Pericoli', 'Hazards'), how: HZS(), items: [[L('Indietro', 'Back'), () => show('how'), 1]]}),
+  goals: () => ({ttl: L('Obiettivi ', 'Goals ') + GOALS.filter(q => mem.ach[q.id]).length + '/' + GOALS.length, long: true, txt: GOALS.map(q => { const n = q.n && !mem.ach[q.id] ? ' (' + Math.min(...q.n()) + '/' + q.n()[1] + ')' : ''; return (mem.ach[q.id] ? '[x] ' : '[  ] ') + q[lang] + n + '\n' + L('Premio: ', 'Prize: ') + prize(q); }).join('\n\n'), items: [[L('Colore e scia', 'Color and trail'), () => show('look')], back0()]}),
+  look: () => { const go = (k, t, a) => () => { let i = mem.look[k]; do i = (i + 1) % a.length; while (!owned(t, i)); mem.look[k] = i; save(); shown = -1; hud(); show('look', sel); };
+    return {ttl: L('Colore e scia', 'Color and trail'), txt: L('Ne sblocchi altri con gli obiettivi. La scia si vede dall\'alto.', 'Goals unlock more. Trails show in the views from above.'), items: [[L('Colore: ', 'Color: ') + COLORS[mem.look.c][+(lang !== 'it')], go('c', 'c', COLORS)], [L('Scia: ', 'Trail: ') + TRAILS[mem.look.t][+(lang !== 'it')], go('t', 't', TRAILS)], [L('Indietro', 'Back'), () => show('goals'), 1]]}; },
   opt: () => ({ttl: L('Opzioni', 'Options'), items: [
     [SND()[mem.snd], () => { mem.snd = (mem.snd + 2) % 3; save(); show('opt', sel); }],
     [mem.fp ? L('Vista: prima persona', 'View: first person') : mem.whole ? L('Vista: mappa intera', 'View: whole map') : L('Vista: da vicino', 'View: close up'), () => { if (mem.fp) mem.fp = mem.whole = false; else if (mem.whole) mem.fp = true; else mem.whole = true; save(); speak(); fit(); show('opt', sel); }],
     [L('Fluidità: ', 'Frame rate: ') + mem.fps + ' fps', () => { mem.fps = {30: 60, 60: 120}[mem.fps] || 30; save(); pace(); show('opt', sel); }, 0, mem.fps === 120 ? hz() : ''],
     [mem.lang === 'auto' ? L('Lingua: automatica', 'Language: automatic') : L('Lingua: italiano', 'Language: English'), () => { mem.lang = {auto: 'it', it: 'en', en: 'auto'}[mem.lang] || 'auto'; save(); speak(); show('opt', sel); }],
+    canBuzz && [L('Vibrazione: ', 'Vibration: ') + (mem.vib ? L('sì', 'on') : L('no', 'off')), () => { mem.vib = !mem.vib; save(); if (mem.vib) try { app && app.buzz ? app.buzz(40) : navigator.vibrate(40); } catch (x) {} show('opt', sel); }],
     app && [L('Aggiornamenti', 'Updates'), () => show('upd')], back0()]}),
-  pause: () => ({ttl: L('Pausa', 'Paused'), txt: mapName(map) + L(', livello ', ', level ') + level + ', ' + score + L(' punti', ' points'), items: [[L('Continua', 'Continue'), unpause, 1], [L('Opzioni', 'Options'), () => show('opt')], [L('Menu principale', 'Main menu'), home]]}),
-  over: () => ({ttl: L('Batteria scarica', 'Battery empty'), txt: score > old && score > 0 ? L('Nuovo record: ', 'New record: ') + score + L(' punti!', ' points!') : score + L(' punti, livello ', ' points, level ') + level + '. Record: ' + mem.recs[map] + '.', items: [[L('Riprova', 'Try again'), () => start(map), 1], [L('Cambia mappa', 'Change map'), () => show('maps')], [L('Menu principale', 'Main menu'), home]]})
+  pause: () => ({ttl: L('Pausa', 'Paused'), txt: (day ? L('Sfida del giorno: ', 'Daily maze: ') : '') + mapName(map) + L(', livello ', ', level ') + level + ', ' + score + L(' punti', ' points'), items: [[L('Continua', 'Continue'), unpause, 1], [L('Opzioni', 'Options'), () => show('opt')], [L('Menu principale', 'Main menu'), home]]}),
+  over: () => ({ttl: L('Batteria scarica', 'Battery empty'), txt: score > old && score > 0 ? L('Nuovo record: ', 'New record: ') + score + L(' punti!', ' points!') : score + L(' punti, livello ', ' points, level ') + level + '. Record: ' + rec() + '.', items: [[L('Riprova', 'Try again'), () => start(map, day && today()), 1], [L('Cambia mappa', 'Change map'), () => show('maps')], [L('Menu principale', 'Main menu'), home]]})
 };
 function speak(){
   const sys = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
   lang = mem.lang === 'it' || mem.lang === 'en' ? mem.lang : /^it\b/i.test(sys) ? 'it' : 'en'; document.documentElement.lang = lang;
   $('pause').setAttribute('aria-label', L('Pausa', 'Pause')); $('cv').setAttribute('aria-label', L('Labirinto di gioco', 'Game maze')); document.querySelector('.dlg').setAttribute('aria-label', L('Menu di gioco', 'Game menu')); $('bar').setAttribute('aria-label', L('Scaricamento', 'Download'));
-  $('how').textContent = ''; HOW().forEach((t, i) => { const li = document.createElement('li'), c = document.createElement('canvas'); c.width = c.height = 12; c.getContext('2d').drawImage([spr(HERO[0]), spr(DOT), spr(FOE[0], FOEC[1]), spr(BOLT), spr(CELL)][i], 0, 0); li.append(c, t); $('how').append(li); });
   if (hero){ shown = -1; hud(); }
 }
 addEventListener('languagechange', () => { speak(); if (!$('ov').hidden) show(view); });
@@ -706,21 +867,22 @@ function show(v, keepSel = -1){
     if (u && mem.ver !== u.version){ if (fresh){ mem.ver = u.version; save(); } else v = 'news'; }
     if (u && v === 'menu' && u.notice) v = 'notice'; }
   view = v; const d = VIEWS[v](), m = $('menu'); m.textContent = '';
-  $('ttl').textContent = d.ttl || ''; $('ttl').hidden = !d.ttl; $('txt').textContent = d.txt || ''; $('txt').hidden = !d.txt; $('how').hidden = !d.how; $('txt').className = d.long ? 'long' : ''; $('bar').hidden = d.bar === undefined; $('bar').firstChild.style.width = (d.bar || 0) + '%'; $('bar').setAttribute('aria-valuenow', d.bar || 0);
-  m.className = d.maps ? 'maps' : ''; $('hero').hidden = !!d.maps || !!d.long;
+  $('ttl').textContent = d.ttl || ''; $('ttl').hidden = !d.ttl; $('txt').textContent = d.txt || ''; $('txt').hidden = !d.txt; $('how').hidden = !d.how; $('how').textContent = ''; if (d.how) d.how[1].forEach((t, i) => { const li = document.createElement('li'), c = document.createElement('canvas'), p = d.how[0][i]; c.width = c.height = p.width; c.getContext('2d').drawImage(p, 0, 0); li.append(c, t); $('how').append(li); }); $('txt').className = d.long ? 'long' : ''; $('bar').hidden = d.bar === undefined; $('bar').firstChild.style.width = (d.bar || 0) + '%'; $('bar').setAttribute('aria-valuenow', d.bar || 0);
+  m.className = d.maps ? 'maps' : d.duo ? 'duo' : ''; $('hero').hidden = !!d.maps || !!d.long;
   for (const [label, run, main, sub, pic] of d.items.filter(Boolean)){ const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'go'; b.onclick = run;
     if (pic !== undefined){ const t = thumb(pic), c = document.createElement('canvas'); c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0); b.prepend(c); }
     if (sub){ const q = document.createElement('small'); q.textContent = sub; if (pic === undefined) q.style.cssText = 'display:block;color:inherit;line-height:1.2'; b.append(q); }
     m.append(b); }
+  if (d.duo){ const q = m.querySelectorAll('button:not(.go)'); if (q.length & 1) q[q.length - 1].classList.add('wide'); }
   $('ov').hidden = false; $('ov').scrollTop = 0; $('ov').style.touchAction = $('ov').scrollHeight > $('ov').clientHeight + 1 ? 'pan-y' : 'none'; mark(keepSel);
 }
 const hide = () => { $('ov').hidden = true; sel = -1; };
 const goBack = () => show(view === 'upd' && from1 === 'opt' ? 'opt' : from0);
 function mark(i){ if (i !== sel && i >= 0) tick(520); sel = i; [...$('menu').children].forEach((b, j) => b.classList.toggle('sel', i === j)); }
-function keep(){ mem.run = {map, level, score, lives, extra}; save(); }
-function start(m){ hide(); map = mem.map = m; old = mem.recs[map] || 0; level = 1; score = 0; lives = 3; extra = false; mode = 'ready'; build(); keep(); ready(); tune([392, 523, 659, 784], .12); }
-function resume(){ hide(); map = MAPS[mem.run.map] ? mem.run.map : 0; old = mem.recs[map] || 0; ({level, score, lives, extra} = mem.run); mode = 'ready'; build(); ready(); tune([392, 523, 659, 784], .12); }
-function home(){ mode = 'demo'; level = 1; score = 0; lives = 3; note = ''; build(); show('menu'); }
+function keep(){ mem.run = {map, level, score, lives, extra, day}; save(); }
+function start(m, d = null){ hide(); said.length = 0; day = d; map = m; if (!d) mem.map = m; if (!mem.st.maps.includes(m)) mem.st.maps.push(m); old = rec(); level = 1; score = 0; lives = 3; extra = false; mode = 'ready'; build(); keep(); ready(); tune([392, 523, 659, 784], .12); if (mem.st.maps.length >= 5) win('maps'); }
+function resume(){ hide(); map = MAPS[mem.run.map] ? mem.run.map : 0; day = mem.run.day || null; old = rec(); ({level, score, lives, extra} = mem.run); mode = 'ready'; build(); ready(); tune([392, 523, 659, 784], .12); }
+function home(){ mode = 'demo'; day = null; map = MAPS[mem.map] ? mem.map : 0; level = 1; score = 0; lives = 3; note = ''; build(); show('menu'); }
 function unpause(){ hide(); mode = prev; if (mode === 'play' || mode === 'ready') ready(); }
 let old = 0;
 function over(){ mode = 'over'; mem.run = null; save(); show('over'); }
@@ -728,7 +890,7 @@ function pause(){ if (!['play', 'ready', 'dying', 'clear'].includes(mode)) retur
 $('pause').onclick = () => { pause(); };
 window.pausa = pause;                                   // l'app Android va in secondo piano
 window.indietro = () => {                               // tasto Indietro dell'app Android: false = esci
-  if ($('ov').hidden) pause(); else if (view === 'menu') return false; else if (['how', 'opt', 'maps', 'upd'].includes(view)) goBack(); else if (view === 'news' || view === 'notice') $('menu').lastChild.click(); else home();
+  if ($('ov').hidden) pause(); else if (view === 'menu') return false; else if (['how', 'opt', 'maps', 'upd', 'goals'].includes(view)) goBack(); else if (['foes', 'pw', 'hz'].includes(view)) show('how'); else if (view === 'look') show('goals'); else if (view === 'news' || view === 'notice') $('menu').lastChild.click(); else home();
   return true;
 };
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -772,7 +934,7 @@ addEventListener('keydown', e => {
 
 // ---- avvio
 const hc = $('hero').getContext('2d');
-function badge(){ hc.clearRect(0, 0, 64, 16); hc.drawImage(spr(HERO[tg(2)]), 2, 2); foes.slice(0, 3).forEach((e, i) => { hc.drawImage(spr(FOE[tg(2)], FOEC[i]), 20 + i * 15, 2); hc.fillStyle = C.k; hc.fillRect(22 + i * 15, 6, 1, 2); hc.fillRect(28 + i * 15, 6, 1, 2); }); hc.fillStyle = C.k; hc.fillRect(7, 7, 1, 2); hc.fillRect(10, 7, 1, 2); }
+function badge(){ hc.clearRect(0, 0, 64, 16); hc.drawImage(me(tg(2)), 2, 2); foes.slice(0, 3).forEach((e, i) => { hc.drawImage(spr(FOE[tg(2)], FOEC[i]), 20 + i * 15, 2); hc.fillStyle = C.k; hc.fillRect(22 + i * 15, 6, 1, 2); hc.fillRect(28 + i * 15, 6, 1, 2); }); hc.fillStyle = C.k; hc.fillRect(7, 7, 1, 2); hc.fillRect(10, 7, 1, 2); }
 // 30, 60 o 120 disegni al secondo: la velocità del gioco non cambia. Lo schermo decide il massimo: a 120 l'app chiede ad Android i 120 Hz
 let last = 0, next = 0, seen = 0, rate = 60;
 const hz = () => L('schermo ora a ', 'screen now at ') + Math.round(rate) + ' Hz';
@@ -788,13 +950,13 @@ function frame(t){
 }
 function boot(d){
   speak();
-  if (d && d.level > 0 && d.lives > 0){ map = MAPS[d.map] ? d.map : 0; level = d.level | 0; score = d.score | 0; lives = d.lives | 0; extra = !!d.extra; old = mem.recs[map] || 0; mode = 'ready'; build(); pause(); }
+  if (d && d.level > 0 && d.lives > 0){ map = MAPS[d.map] ? d.map : 0; level = d.level | 0; score = d.score | 0; lives = d.lives | 0; extra = !!d.extra; day = d.day || null; old = rec(); mode = 'ready'; build(); pause(); }
   else { build(); show('menu'); }
   const size = new ResizeObserver(() => { fit(); }); size.observe($('stage'));
   pace(); window.apri(); requestAnimationFrame(frame);
 }
 const hot = window.claude?.hot;
-hot?.snapshot?.(() => mode === 'demo' || mode === 'over' ? {} : {map, level, score, lives, extra});
+hot?.snapshot?.(() => mode === 'demo' || mode === 'over' ? {} : {map, level, score, lives, extra, day});
 if (hot?.ready) hot.ready(boot); else boot(hot?.data);
 }
 </script>

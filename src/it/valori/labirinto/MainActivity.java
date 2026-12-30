@@ -6,6 +6,8 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.provider.Settings;
 import android.view.Display;
 import android.view.DisplayCutout;
@@ -34,6 +36,15 @@ public class MainActivity extends Activity {
     private final class Bridge {
         @JavascriptInterface public String state(String lang) {
             return flow.json(System.currentTimeMillis(), "it".equals(lang) ? "it" : "en", Installer.json(), notifyState());
+        }
+        /** Vibrazione breve: scarabeo mangiato, colpo preso. */
+        @JavascriptInterface public void buzz(int ms) {
+            try {
+                Vibrator v = getSystemService(Vibrator.class);
+                if (v != null && resumed) v.vibrate(VibrationEffect.createOneShot(Math.max(1, Math.min(300, ms)), VibrationEffect.DEFAULT_AMPLITUDE));
+            } catch (RuntimeException e) {
+                // telefono senza vibrazione
+            }
         }
         @JavascriptInterface public String opened() { String o = opened; opened = null; return o == null ? "" : o; }
         /** Tocco su "Notifiche": accende o spegne; se le blocca Android, chiede il permesso o apre le sue impostazioni. */
