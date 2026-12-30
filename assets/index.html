@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Labirinto Voltly</title>
+<meta name="claude:search" content="A pixel-art maze arcade game in Italian or English, following the viewer's language, made from the animated background of the Voltly battery app's Pixel theme. The player swipes to guide a yellow spark that eats energy dots, charges a battery and avoids beetles, with bolts to chase them back. Night-blue retro look with levels, lives, sound and a local high score.">
+<style>
+@font-face{font-family:'VoltlyPixel';src:url(data:font/woff;base64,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) format('woff');font-weight:400;font-style:normal;font-display:block}
+:root{color-scheme:dark;--bg:#14122b;--card:#1d1a4d;--text:#f6f3ff;--muted:#aaa6e4;--line:#4a4499;--accent:#ffd23f;--ink:#0b0a1f;--p:2px;
+--star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cg fill='%23ffffff' opacity='.55'%3E%3Crect x='14' y='22' width='2' height='2'/%3E%3Crect x='92' y='10' width='2' height='2'/%3E%3Crect x='60' y='74' width='2' height='2'/%3E%3Crect x='112' y='98' width='2' height='2'/%3E%3Crect x='30' y='112' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%238e89d9' opacity='.7'%3E%3Crect x='46' y='36' width='2' height='2'/%3E%3Crect x='6' y='70' width='2' height='2'/%3E%3Crect x='80' y='52' width='2' height='2'/%3E%3Crect x='104' y='60' width='2' height='2'/%3E%3Crect x='70' y='118' width='2' height='2'/%3E%3C/g%3E%3Cg fill='%23ffd23f' opacity='.6'%3E%3Crect x='118' y='30' width='3' height='3'/%3E%3Crect x='24' y='92' width='3' height='3'/%3E%3Crect x='58' y='8' width='1' height='3'/%3E%3Crect x='57' y='9' width='3' height='1'/%3E%3C/g%3E%3C/svg%3E");
+--win:0 -4px 0 0 var(--text),0 4px 0 0 var(--text),-4px 0 0 0 var(--text),4px 0 0 0 var(--text),4px 12px 0 0 rgba(0,0,0,.55),inset 4px 4px 0 0 rgba(255,255,255,.1),inset -4px -4px 0 0 rgba(0,0,0,.28)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none}
+body{margin:0;background:var(--star) 0 0/128px 128px repeat,var(--bg);color:var(--text);font:16px/1.5 VoltlyPixel,ui-monospace,monospace;-webkit-user-select:none;user-select:none;touch-action:none}
+#app{height:100vh;height:100dvh;max-width:1000px;margin:auto;padding:8px;display:flex;flex-direction:column;gap:6px}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:2px 8px;width:100%;max-width:520px;margin:auto}
+#score{font-size:24px;line-height:1.1;color:var(--accent);text-shadow:2px 2px 0 #000}
+#bat{width:120px;height:38px;image-rendering:pixelated}
+#pause{justify-self:end}
+#lives{height:16px;image-rendering:pixelated}
+#lvl{text-align:center}
+#best{text-align:right;color:var(--muted)}#lvl,#best{white-space:nowrap}#lvl.hi{color:var(--accent)}
+#stage{flex:1;min-height:0;position:relative;display:grid;place-items:center}
+#cv{display:block;image-rendering:pixelated}
+button{font:inherit;color:var(--text);background:#3b3680;border:0;min-height:48px;padding:8px 14px;cursor:pointer;touch-action:manipulation;box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 0 -4px 0 0 #25225c,inset 0 4px 0 0 #6a63c7}
+button.go{background:var(--accent);color:var(--bg);font-size:24px;min-height:60px;box-shadow:0 -3px 0 0 var(--ink),0 3px 0 0 var(--ink),-3px 0 0 0 var(--ink),3px 0 0 0 var(--ink),inset 0 -4px 0 0 #c9930a,inset 0 4px 0 0 #fff4a8}
+button:active{transform:translateY(3px)}
+button:focus-visible{outline:3px solid #5ce1ff;outline-offset:5px}
+#pause{min-width:48px;min-height:44px;padding:0;display:grid;place-items:center;margin:3px}
+#pause i{width:14px;height:16px;border:solid var(--text);border-width:0 5px}
+#ov{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:rgba(8,7,26,.5);overflow:auto;touch-action:none}
+[hidden]{display:none!important}
+.dlg{width:min(100%,350px);background:var(--card);box-shadow:var(--win);padding:22px 18px;display:grid;gap:16px;text-align:center}
+h1{margin:0;font-weight:400;color:var(--accent);font-size:32px;line-height:1.15;text-shadow:3px 3px 0 #000}
+p{margin:0}
+#hero{margin:auto;width:192px;height:48px;image-rendering:pixelated}
+#how{display:grid;gap:8px;text-align:left;padding:0;margin:0;list-style:none}
+#how li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:center;line-height:1.3}
+#how canvas{width:24px;height:24px;image-rendering:pixelated}
+#menu{display:grid;gap:14px}
+#txt{white-space:pre-line;overflow-wrap:anywhere}#txt.long{text-align:left;max-height:38vh;overflow:auto;touch-action:pan-y;line-height:1.35}
+#bar{height:24px;background:var(--ink);box-shadow:0 0 0 2px var(--text)}#bar i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,#3ddc57 0 10px,transparent 10px 12px)}
+#menu button.sel{outline:3px solid #5ce1ff;outline-offset:5px;transform:translateX(4px)}
+#menu button.sel::before{content:'\25B6\00A0'}
+#menu.maps{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;letter-spacing:-1px}.dlg:has(.maps){padding:12px 10px;gap:10px;width:min(100%,400px)}#ov:has(.maps){padding:10px 14px}
+@media(max-height:620px){#menu{gap:9px}}
+#menu.maps button{display:grid;justify-items:center;gap:4px;padding:7px 0;line-height:1.15;white-space:nowrap}
+#menu.maps button.go{grid-column:span 2;align-content:center;font-size:16px}
+#menu.maps button.sel::before{content:none}
+#menu canvas{height:54px;image-rendering:pixelated;outline:2px solid var(--ink)}
+#menu small{font-size:16px;color:var(--muted)}
+@media(max-width:385px){#menu.maps{letter-spacing:-2px}}
+@media(max-height:760px){#menu canvas{height:46px}}
+@media(max-height:640px){#hero{display:none}#menu canvas{height:40px}h1{font-size:24px}}
+@media(max-height:540px){#ov{padding:8px}.dlg{padding:10px 14px}#menu canvas{height:20px}#menu.maps{gap:7px}#menu.maps button{padding:4px 0}#menu button{min-height:44px}#how{font-size:14px}}
+@media(max-height:560px){#menu{gap:10px}#how{gap:4px}#menu.maps button{padding:6px 4px}.dlg{gap:10px;padding:14px}#hero{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div id="score">0</div><canvas id="bat" width="60" height="19" role="img" aria-label="Carica della batteria"></canvas>
+    <button id="pause" aria-label="Pausa"><i></i></button>
+    <canvas id="lives" width="60" height="12" role="img" aria-label="Vite"></canvas><div id="lvl" role="status">Livello 1</div><div id="best"></div>
+  </header>
+  <div id="stage"><canvas id="cv" role="img" aria-label="Labirinto di gioco"></canvas></div>
+</div>
+<div id="ov"><div class="dlg" role="dialog" aria-label="Menu di gioco">
+  <canvas id="hero" width="64" height="16" aria-hidden="true"></canvas>
+  <h1 id="ttl" hidden></h1>
+  <p id="txt"></p>
+  <ul id="how"></ul>
+  <div id="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+  <div id="menu"></div>
+</div></div>
+<script>
+{
+// Labirinto, personaggi e colori vengono dallo sfondo del tema Pixel di Voltly (canvas #pxmaze).
+// lingua: quella del telefono (italiano, altrimenti inglese), oppure quella scelta nelle opzioni
+let lang = 'it'; const L = (it, en) => lang === 'it' ? it : en;
+const $ = id => document.getElementById(id), cv = $('cv'), g = cv.getContext('2d', {alpha: false});
+const T = 8, U = 8, TU = T * U;                 // casella: 8 pixel d'arte; ogni pixel d'arte vale 8 unità di movimento
+const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1]];
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+const C = {y: '#ffd23f', o: '#c9930a', w: '#fffbe0', e: '#f6f3ff', k: '#14122b', dot: '#4cc9e8', c: '#5ce1ff', g: '#3ddc57'};
+const FOEC = [['#8aff5a', '#3f9e2a'], ['#e070ff', '#8a35a8'], ['#ff8a3d', '#b04f14'], ['#ff6b8a', '#a82c48']], SCARED = ['#4b7bff', '#2747b0'], PALE = ['#f6f3ff', '#aaa6e4'];
+// le mappe: nome, misura in caselle, colori (muro chiaro, muro scuro, pavimento)
+const MAPS = [
+  {it: 'Classico', en: 'Classic', tc: 23, tr: 31, hi: '#6a63e0', lo: '#2a2670', bg: '#0f0d24'},
+  {it: 'Circuito', en: 'Circuit', tc: 27, tr: 33, hi: '#2fc58a', lo: '#0e4a3a', bg: '#06171a'},
+  {it: 'Città', en: 'City', tc: 27, tr: 35, hi: '#ff8a5a', lo: '#3a2140', bg: '#150f22'},
+  {it: 'Grotta', en: 'Cave', tc: 25, tr: 33, hi: '#b07bff', lo: '#3a2560', bg: '#120a1e'},
+  {it: 'Fortezza', en: 'Fortress', tc: 25, tr: 37, hi: '#e0606a', lo: '#6a2432', bg: '#1a0b12'},
+  {it: 'Spazio', en: 'Space', tc: 25, tr: 33, bg: '#06060f', g: 'rocks', big: 600, w: 2, h: 2, amb: 'stars'},
+  {it: 'Abissi', en: 'Deep sea', tc: 25, tr: 37, bg: '#062338', g: 'maze', p: .16, bias: .5, rooms: 5, amb: 'bubbles'},
+  {it: 'Amazzonia', en: 'Amazon', tc: 27, tr: 35, bg: '#0c1a0e', g: 'rocks', big: 900, w: 5, h: 4, amb: 'flies'},
+  {it: 'Vulcano', en: 'Volcano', tc: 27, tr: 35, bg: '#1a0d0a', g: 'city', n: 40, amb: 'embers'},
+  {it: 'Egitto', en: 'Egypt', tc: 27, tr: 35, bg: '#2a1c0e', g: 'maze', p: .1, rooms: 4, mirror: true, amb: 'dust'},
+  {it: 'Polo Nord', en: 'Arctic', tc: 25, tr: 33, bg: '#0a1730', g: 'maze', p: .3, rooms: 7, amb: 'snow'},
+  {it: 'Neon', en: 'Neon', tc: 27, tr: 39, bg: '#0a0614', g: 'city', n: 12, amb: 'rain'},
+  {it: 'Centrale', en: 'Power', tc: 27, tr: 35, bg: '#11141a', g: 'maze', p: .14, bias: -.5, mirror: true, amb: 'sparks'}];
+Object.assign(MAPS[0], {g: 'maze', p: .1}); Object.assign(MAPS[1], {g: 'maze', p: .14, mirror: true}); Object.assign(MAPS[2], {g: 'city', n: 22}); Object.assign(MAPS[3], {g: 'rocks', big: 500, w: 4, h: 3}); MAPS[4].g = 'rings';
+
+// ---- disegni: metà sinistra, l'altra metà è allo specchio
+const full = a => a.map(r => r + [...r].reverse().join(''));
+const HERO = [full(['.....y','....yy','....yy','...yyy','.yyyww','yyywww','yyywww','.yyyww','...yyy','....yy','....oo','.....o']),
+              full(['......','.o...y','..o.yy','...yyy','..yyww','.yywww','.yywww','..yyww','...yyy','..o.yy','.o...o','......'])];
+const FOE = [full(['.a....','..a...','...aaa','..aaaa','.aeeaa','aaeeaa','aaeeaa','aaaaab','aaaaab','.aaaab','..aabb','.a.a..']),
+             full(['a.....','.aa...','...aaa','..aaaa','.aeeaa','aaeeaa','aaeeaa','aaaaab','aaaaab','.aaaab','..aabb','a..a..'])];
+const EYES = full(['......','......','......','......','..ee..','..ee..','..ee..','......','......','......','......','......']);
+const BOLT = ['......yyy...','.....yyy....','....yyy.....','...yyy......','..yyyyyyyy..','.yyyyyyyy...','.....yyy....','....yyy.....','...yyo......','..yyo.......','..yo........','............'];
+const CELL = ['............','....eeee....','..eeeeeeee..','..ekkkkkke..','..ekggggke..','..ekggggke..','..ekkkkkke..','..ekggggke..','..ekggggke..','..ekkkkkke..','..eeeeeeee..','............'];
+const DOT = ['............','............','............','............','.....cc.....','....cccc....','....cccc....','.....cc.....','............','............','............','............'];
+const cache = new Map();
+function spr(map, col){
+  const id = map.join('') + (col || ''); let c = cache.get(id);
+  if (!c){ c = document.createElement('canvas'); c.width = c.height = 12; const s = c.getContext('2d');
+    map.forEach((r, y) => [...r].forEach((h, x) => { if (h !== '.'){ s.fillStyle = h === 'a' ? col[0] : h === 'b' ? col[1] : C[h]; s.fillRect(x, y, 1, 1); } }));
+    cache.set(id, c); }
+  return c;
+}
+
+// ---- memoria del telefono: record, suono, comandi
+let mem = {best: 0, snd: 2, run: null, recs: [0, 0, 0, 0, 0], map: 0, whole: false, lang: 'auto', ver: '', fps: 60};
+const app = window.app;
+let fresh = true;
+try { const m = app && app.load && app.load() || localStorage.getItem('labirinto-voltly');   // l'app tiene una copia sua, che resta anche se Android la chiude di colpo
+  fresh = !m; mem = Object.assign(mem, JSON.parse(m || '{}')); } catch (x) {}
+if (mem.best && !mem.recs[0]) mem.recs[0] = mem.best;       // il record di prima resta alla mappa Classico
+const save = () => { const m = JSON.stringify(mem); try { localStorage.setItem('labirinto-voltly', m); } catch (x) {} try { if (app && app.save) app.save(m); } catch (x) {} };
+
+// ---- suoni a 8 bit
+let ac = null, ui = false;
+function tick(f){ ui = true; beep(f, f * 1.5, .06, 'square', .035); ui = false; }
+function beep(f0, f1, len, type = 'square', vol = .05, at = 0){
+  if (!ac || !mem.snd || mode === 'demo' && !ui) return;
+  const t = ac.currentTime + at, o = ac.createOscillator(), v = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len);
+  v.gain.setValueAtTime(vol, t); v.gain.linearRampToValueAtTime(0, t + len); o.connect(v).connect(ac.destination); o.start(t); o.stop(t + len);
+}
+const tune = (ns, step, type) => ns.forEach((n, i) => beep(n, n, step * .9, type, .05, i * step));
+// musichetta: basso e arpeggio, più veloce man mano che la batteria si carica; col fulmine diventa una sirena
+// ogni mappa ha la sua: b = basso, a = arpeggio (multipli del basso), w = timbro, t = passo in secondi, d = batteria (k cassa, s rullante, h piatto)
+const SONGS = [
+  {b: [110, 110, 131, 131, 87, 87, 98, 98], a: [2, 3, 4, 6, 4, 3], w: 'square', t: .19, d: 'k.h.s.h.'},
+  {b: [98, 98, 147, 147, 110, 110, 131, 131], a: [4, 2, 6, 2, 8, 2, 6, 4], w: 'sawtooth', t: .17, d: 'k.hhs.hh'},
+  {b: [131, 131, 110, 110, 87, 87, 98, 98], a: [2, 2.5, 3, 4, 3, 2.5], w: 'triangle', t: .2, d: 'k..hs.kh'},
+  {b: [73, 73, 78, 78, 73, 73, 65, 65], a: [4, 0, 4.75, 0, 6, 0, 0, 0], w: 'triangle', t: .24, d: 'k.......', amb: 'drip'},
+  {b: [82, 82, 82, 98, 73, 73, 87, 82], a: [2, 2.4, 3, 2.4], w: 'square', t: .2, d: 'k.kss.k.'},
+  {b: [65, 65, 98, 98, 78, 78, 87, 87], a: [4, 6, 9, 12, 9, 6], w: 'sine', t: .23, d: '........', amb: 'sonar'},
+  {b: [87, 87, 104, 104, 78, 78, 65, 65], a: [4, 5, 6, 0, 8, 0, 6, 5], w: 'sine', t: .24, d: 'k.......', amb: 'bubble'},
+  {b: [98, 98, 98, 131, 98, 98, 147, 131], a: [2, 0, 3, 3.37, 4, 0, 3.37, 3], w: 'triangle', t: .16, d: 'k.sk.sks', amb: 'bird'},
+  {b: [55, 55, 58, 58, 55, 55, 73, 69], a: [4, 4.24, 6, 4.24], w: 'sawtooth', t: .18, d: 'k.k.s.k.', amb: 'rumble'},
+  {b: [73, 73, 73, 73, 78, 78, 73, 73], a: [4, 4.24, 5.04, 6, 5.04, 4.24, 4, 0], w: 'square', t: .2, d: 'k..kk.s.', amb: 'wind'},
+  {b: [131, 131, 98, 98, 110, 110, 87, 87], a: [8, 6, 5, 4, 5, 6], w: 'sine', t: .22, d: '..h...h.', amb: 'wind'},
+  {b: [87, 87, 87, 87, 104, 104, 78, 78], a: [2, 4, 3, 4, 2, 4, 3.6, 4], w: 'sawtooth', t: .15, d: 'khshkhsh', amb: 'rain'},
+  {b: [49, 49, 49, 98, 52, 52, 58, 58], a: [4, 8, 4, 6, 4, 8, 4, 7.13], w: 'square', t: .17, d: 'k.hsk.hs', amb: 'zap'}];
+let nbuf = null;
+function hiss(len, f0, f1, vol, at = 0, q = 1){            // rumore filtrato: tuoni, vento, pioggia, batteria
+  if (!ac || !mem.snd || mode === 'demo') return;
+  if (!nbuf){ nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
+  const t = ac.currentTime + at, o = ac.createBufferSource(), f = ac.createBiquadFilter(), v = ac.createGain(); o.buffer = nbuf; o.loop = true;
+  f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + len);
+  v.gain.setValueAtTime(0, t); v.gain.linearRampToValueAtTime(vol, t + Math.min(.01, len / 3) + (len > 1 ? len / 3 : 0)); v.gain.linearRampToValueAtTime(0, t + len); o.connect(f).connect(v).connect(ac.destination); o.start(t, Math.random()); o.stop(t + len);
+}
+const AMB = {
+  drip: () => { beep(1500, 700, .07, 'sine', .035); beep(1300, 600, .07, 'sine', .015, .18); }, sonar: () => { beep(880, 860, .7, 'sine', .025); beep(880, 860, .6, 'sine', .01, .5); },
+  bubble: () => { for (let i = 0; i < 4; i++) beep(260 + 90 * i, 620 + 130 * i, .08, 'sine', .03, i * .09); }, bird: () => { const f = 1700 + Math.random() * 900; for (let i = 0; i < 3; i++) beep(f, f * 1.35, .06, 'sine', .022, i * .1); },
+  rumble: () => hiss(1.6, 70, 130, .3), wind: () => hiss(2.4, 350, 900, .035, 0, 3), rain: () => hiss(2.6, 3500, 3000, .012, 0, .5), zap: () => { hiss(.12, 3000, 900, .05); beep(1900, 120, .1, 'sawtooth', .02); }};
+let beat = 0, due = 0, ambDue = 2, heart = 0;
+function music(dt){
+  if (mode !== 'play' || !mem.snd) return;
+  if ((heart -= dt) <= 0){                                 // scarabeo vicino: si sente il battito
+    const n = Math.min(99, ...foes.filter(e => !e.eyes && !e.scared && e.wait <= 0).map(e => dist(e.x, e.y, hero.x, hero.y) / TU));
+    if (n < 5){ beep(70, 45, .1, 'sine', .14); beep(62, 40, .1, 'sine', .1, .14); } heart = n < 5 ? .32 + n * .07 : .15; }
+  if (mem.snd < 2) return;
+  const S = SONGS[map];
+  if (S.amb && (ambDue -= dt) <= 0){ AMB[S.amb](); ambDue = S.amb === 'rain' ? 2.2 : 2.5 + Math.random() * 4; }
+  if ((due -= dt) > 0) return;
+  if (power > 0){ due = .1; beep(beat & 1 ? 520 : 390, beat & 1 ? 390 : 520, .09, 'triangle', .05); beat++; return; }
+  due = S.t * (1 - .3 * (1 - left / total));
+  const b = S.b[(beat >> 3) % 8], a = S.a[beat % S.a.length], d = S.d[beat % 8];
+  if (beat % 4 === 0) beep(b, b, due * 2.4, 'triangle', .11);
+  if (a) beep(b * a, b * a, due * (S.w === 'sine' ? 1.8 : .8), S.w, S.w === 'sine' ? .03 : S.w === 'triangle' ? .03 : .011);
+  if (d === 'k') beep(120, 40, .09, 'sine', .12); else if (d === 's') hiss(.08, 1800, 1200, .06); else if (d === 'h') hiss(.03, 7000, 7000, .03);
+  beat++;
+}
+function wake(){ try { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (x) {} }
+
+// ---- stato
+let mode = 'demo', prev = 'play', level = 1, score = 0, lives = 3, extra = false, map = MAPS[mem.map] ? mem.map : 0, tc = 23, tr = 31, K = 4, cam = {x: 0, y: 0}, wall = [], dots = [], left = 0, total = 1, waka = 0;
+let hero, foes = [], want = null, power = 0, chain = 0, note = '', time = 0, hold = 0, flash = 0, bonus = null, given = 0, back = [], parts = [], pops = [], stat = null, rnd = Math.random;
+const seed = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const wrap = x => (x + tc) % tc, open = (x, y) => y >= 0 && y < tr && !wall[y][wrap(x)];
+const tile = e => [wrap(Math.floor((e.x + TU / 2) / TU)), Math.floor((e.y + TU / 2) / TU)];
+const dist = (a, b, c, d) => Math.abs(a - c) + Math.abs(b - d);
+const odd = (v, hi) => { v = Math.round(v); if (v % 2 === 0) v++; return Math.max(1, Math.min(hi, v)); };
+
+// ---- costruzione delle mappe: 1 = muro, 0 = passaggio
+function gen(m, rnd){
+  const {tc, tr, g, p: more, bias = 0, rooms = 0, mirror, n: shut, big: tries, w: rw, h: rh} = MAPS[m], w = Array.from({length: tr}, () => Array(tc).fill(1)), int = n => Math.floor(rnd() * n);
+  const inside = (x, y) => x > 0 && y > 0 && x < tc - 1 && y < tr - 1, free = (x, y) => inside(x, y) && !w[y][x], ways = (x, y) => DIRS.filter(v => free(x + v[0], y + v[1])).length;
+  const whole = () => { let n = 0, q = null; for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++) if (!w[y][x]){ n++; q = q || [[x, y]]; } const seen = new Set([q[0][0] + q[0][1] * tc]); for (let i = 0; i < q.length; i++) for (const v of DIRS){ const x = q[i][0] + v[0], y = q[i][1] + v[1], id = x + y * tc; if (free(x, y) && !seen.has(id)){ seen.add(id); q.push([x, y]); } } return q.length === n; };
+  const close = cs => {                                    // chiude un passaggio solo se non crea vicoli ciechi o zone isolate
+    if (cs.some(c => w[c[1]][c[0]])) return; for (const c of cs) w[c[1]][c[0]] = 1;
+    if (cs.some(c => DIRS.some(v => free(c[0] + v[0], c[1] + v[1]) && ways(c[0] + v[0], c[1] + v[1]) < 2)) || !whole()) for (const c of cs) w[c[1]][c[0]] = 0;
+  };
+  const carve = W => {                                     // labirinto a caso, come quello di Voltly, nelle prime W colonne
+    const ok = (x, y) => x > 0 && y > 0 && x < W - 1 && y < tr - 1, st = [[1, 1]]; w[1][1] = 0;
+    while (st.length){
+      const c = st[st.length - 1], o = DIRS.filter(v => ok(c[0] + v[0] * 2, c[1] + v[1] * 2) && w[c[1] + v[1] * 2][c[0] + v[0] * 2]);
+      if (!o.length){ st.pop(); continue; }
+      const o2 = o.filter(v => bias > 0 ? v[0] : v[1]), l = o2.length && rnd() < Math.abs(bias) ? o2 : o, q = l[int(l.length)]; w[c[1] + q[1]][c[0] + q[0]] = 0; w[c[1] + 2 * q[1]][c[0] + 2 * q[0]] = 0; st.push([c[0] + 2 * q[0], c[1] + 2 * q[1]]);
+    }
+  };
+  const loops = p => {                                     // niente vicoli ciechi e qualche passaggio in più
+    for (let y = 1; y < tr; y += 2) for (let x = 1; x < tc; x += 2) if (ways(x, y) < 2){ const o = DIRS.filter(v => !free(x + v[0], y + v[1]) && inside(x + v[0] * 2, y + v[1] * 2)); if (o.length){ const q = o[int(o.length)]; w[y + q[1]][x + q[0]] = 0; } }
+    for (let y = 1; y < tr - 1; y++) for (let x = 1; x < tc - 1; x++) if ((x + y) & 1 && w[y][x] && rnd() < p) w[y][x] = 0;
+  };
+  const hall = W => { for (let i = 0; i < rooms; i++){ const x = 1 + 2 * int((W - 5) / 2), y = 1 + 2 * int((tr - 5) / 2); for (let b = y; b < Math.min(tr - 1, y + 3); b++) for (let a = x; a < Math.min(W - 1, x + 5); a++) w[b][a] = 0; } };   // sale aperte
+  if (g === 'maze' && !mirror){ carve(tc); hall(tc); loops(more); }
+  else if (g === 'maze'){                                  // due metà allo specchio
+    const half = (tc - 1) / 2; carve(half + 2); hall(half + 2);
+    for (let y = 1; y < tr - 1; y++) for (let x = 1; x <= half; x++) if ((x + y) & 1 && w[y][x] && rnd() < more) w[y][x] = 0;
+    for (let y = 0; y < tr; y++) for (let x = 0; x < half; x++) w[y][tc - 1 - x] = w[y][x];
+    loops(0);
+  }
+  else if (g === 'city'){                                       // città: strade dritte e isolati
+    const cuts = n => { const a = [1]; while (n - 2 - a[a.length - 1] > 7) a.push(a[a.length - 1] + 4 + 2 * int(2)); const g = n - 2 - a[a.length - 1]; if (g === 7 || g > 6) a.push(a[a.length - 1] + 4); a.push(n - 2); return a; };
+    const xs = cuts(tc), ys = cuts(tr);
+    for (const y of ys) for (let x = 1; x < tc - 1; x++) w[y][x] = 0;
+    for (const x of xs) for (let y = 1; y < tr - 1; y++) w[y][x] = 0;
+    for (let i = 0; i < shut; i++){
+      const a = int(xs.length - 1), b = int(ys.length - 1), c = [];
+      if (i & 1){ const x = xs[a]; if (x > 1) for (let y = ys[b] + 1; y < ys[b + 1]; y++) c.push([x, y]); }
+      else { const y = ys[b]; if (y > 1) for (let x = xs[a] + 1; x < xs[a + 1]; x++) c.push([x, y]); }
+      if (c.length) close(c);
+    }
+  }
+  else if (g === 'rocks'){                                   // grotta: spazi aperti e rocce irregolari, mai attaccate tra loro
+    for (let y = 1; y < tr - 1; y++) for (let x = 1; x < tc - 1; x++) w[y][x] = 0;
+    for (let i = 0; i < 1500; i++){
+      const big = i < tries, c = new Map(), X = 2 + int(tc - 4), Y = 2 + int(tr - 4);
+      for (let k = big ? 3 : 1; k--;){ const a = X + int(3) - 1, b = Y + int(3) - 1, p = 1 + int(big ? rw : 2) + (big && rw < 3 ? 1 : 0), q = 1 + int(big ? rh : 2) + (big && rw < 3 ? 1 : 0); for (let y = b; y < b + q; y++) for (let x = a; x < a + p; x++) c.set(x + ',' + y, [x, y]); }
+      const cs = [...c.values()];
+      if (cs.some(([x, y]) => { for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (!free(x + a, y + b)) return true; return false; })) continue;
+      for (const [x, y] of cs) w[y][x] = 1;
+      if (cs.some(([x, y]) => DIRS.some(v => free(x + v[0], y + v[1]) && ways(x + v[0], y + v[1]) < 2)) || !whole()) for (const [x, y] of cs) w[y][x] = 0;
+    }
+  }
+  else {                                                   // fortezza: mura una dentro l'altra, con le porte
+    const ring = (x, y) => Math.min(x, y, tc - 1 - x, tr - 1 - y);
+    for (let y = 1; y < tr - 1; y++) for (let x = 1; x < tc - 1; x++) if (ring(x, y) & 1) w[y][x] = 0;
+    for (let d = 2; d < (tc - 1) / 2; d += 2){
+      const c = []; for (let y = d; y < tr - d; y++) for (let x = d; x < tc - d; x++) if (ring(x, y) === d && ((x === d || x === tc - 1 - d) !== (y === d || y === tr - 1 - d))) c.push([x, y]);
+      const good = c.filter(([x, y]) => (x === d || x === tc - 1 - d ? y : x) & 1); for (let k = 0, n = Math.max(3, 8 - d / 2); k < n && good.length; k++){ const [x, y] = good.splice(int(good.length), 1)[0]; w[y][x] = 0; }
+    }
+    for (let i = 0; i < 60; i++){ const x = 1 + int(tc - 2), y = 1 + int(tr - 2); if ((x + y) & 1 && !w[y][x]) close([[x, y]]); }
+  }
+  const rows = []; for (let y = 3; y < tr - 3; y++) if (!w[y][1] && !w[y][tc - 2]) rows.push(y);
+  rows.sort((a, b) => Math.abs(a - tr * .3) - Math.abs(b - tr * .3)); if (rows.length) w[rows[0]][0] = w[rows[0]][tc - 1] = 0;   // galleria tra i due lati
+  return w;
+}
+function fit(){
+  const d = devicePixelRatio || 1, w = $('stage').clientWidth * d, h = $('stage').clientHeight * d, all = Math.min(w / (tc * T), h / (tr * T));
+  // da vicino la vista segue la scintilla; «mappa intera» rimpicciolisce tutto perché ci stia
+  let k = Math.max(1, Math.floor(mem.whole ? all : Math.max(all, Math.min(3 * d, w / (13 * T))))), f = 1;
+  if (d >= 2 && k >= 6){ if (k % 2) k--; f = 2; }           // schermi fitti: un quarto dei pixel da disegnare, stessa nitidezza
+  K = k / f;
+  cv.width = Math.min(Math.floor(w / f), tc * T * K); cv.height = Math.min(Math.floor(h / f), tr * T * K); cv.style.width = cv.width * f / d + 'px'; cv.style.height = cv.height * f / d + 'px';
+  look(1);
+}
+function look(a){                                          // sposta la vista verso la scintilla, senza uscire dalla mappa
+  const go = (p, view, size) => Math.max(0, Math.min(size - view, p / U + 4 - view / 2)), x = go(hero.x, cv.width / K, tc * T), y = go(hero.y, cv.height / K, tr * T);
+  cam.x += (x - cam.x) * a; cam.y += (y - cam.y) * a;
+}
+function build(){
+  rnd = seed(0x5EED51 + (level - 1) * 7919 + map * 104729); ({tc, tr} = MAPS[map]); wall = gen(map, rnd);
+  const used = new Set(), near = (x, y) => {               // la casella libera più vicina a un punto
+    let b = null, bd = 1e9; for (let j = 1; j < tr - 1; j++) for (let i = 1; i < tc - 1; i++){ const q = dist(i, j, x, y); if (!wall[j][i] && q < bd && !used.has(i + j * tc)){ bd = q; b = [i, j]; } }
+    used.add(b[0] + b[1] * tc); return b; };
+  const cx = tc >> 1, cy = (tr >> 1) - 2, h0 = near(cx, tr - 2); hero = {hx: h0[0], hy: h0[1]};
+  foes = [[0, 0], [-3, 0], [3, 0], [0, -3], [-3, -4], [3, -4]].slice(0, Math.min(6, 3 + (level + 1 >> 1))).map((o, i) => { const h = near(cx + o[0], cy + o[1]); return {hx: h[0], hy: h[1], kind: i % 4}; });
+  dots = wall.map((r, y) => r.map((w, x) => w || MAPS[map].g === 'rocks' && (x + y) & 1 ? 0 : 1)); dots[hero.hy][hero.hx] = 0;
+  used.clear(); for (const [x, y] of [[1, 1], [tc - 2, 1], [1, tr - 2], [tc - 2, tr - 2], [tc * .2, tr / 2], [tc * .8, tr / 2]]){ const b = near(x, y); dots[b[1]][b[0]] = 2; }
+  left = total = dots.flat().filter(Boolean).length; given = 0; charge = 0; rings = []; bonus = null;
+  // distanza di ogni casella dalla tana: gli occhi tornano a casa da qui
+  const den = foes[0]; back = wall.map(r => r.map(() => 999)); back[den.hy][den.hx] = 0;
+  for (let q = [[den.hx, den.hy]], i = 0; i < q.length; i++) for (const v of DIRS){ const x = wrap(q[i][0] + v[0]), y = q[i][1] + v[1]; if (open(x, y) && back[y][x] === 999){ back[y][x] = back[q[i][1]][q[i][0]] + 1; q.push([x, y]); } }
+  stat = paint(map, wall); place(); fit(); hud();
+}
+function place(){
+  Object.assign(hero, {x: hero.hx * TU, y: hero.hy * TU, ox: 0, oy: 0, dx: 0, dy: 0, acc: 0}); want = null; power = 0; chain = 0; time = 0; parts = [];
+  foes.forEach((e, i) => Object.assign(e, {x: e.hx * TU, y: e.hy * TU, dx: 0, dy: 0, acc: 0, wait: .6 + i * Math.max(1, 3 - level * .3), scared: false, eyes: false}));
+}
+
+// ---- movimento
+function heroAuto(){                                       // la scintilla gioca da sola, come nello sfondo di Voltly
+  const t = tile(hero), bad = new Set(), seen = new Set([t[0] + t[1] * tc]), q = [[t[0], t[1], null]];
+  for (const e of foes){ if (e.scared || e.eyes || e.wait > 0) continue; const f = tile(e); for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) if (Math.abs(a) + Math.abs(b) <= 2) bad.add(wrap(f[0] + a) + (f[1] + b) * tc); }
+  for (let i = 0; i < q.length; i++){
+    const [x, y, first] = q[i];
+    if (i && (dots[y][x] || power > 2 && foes.some(e => { const f = tile(e); return e.scared && f[0] === x && f[1] === y; }))) return first;
+    for (const v of DIRS){ const nx = wrap(x + v[0]), ny = y + v[1], id = nx + ny * tc; if (open(nx, ny) && !seen.has(id) && !bad.has(id)){ seen.add(id); q.push([nx, ny, first || v]); } }
+  }
+  let best = null, bs = -1;
+  for (const v of DIRS) if (open(t[0] + v[0], t[1] + v[1])){ let m = 99; for (const e of foes) if (!e.scared && !e.eyes){ const f = tile(e); m = Math.min(m, dist(t[0] + v[0], t[1] + v[1], f[0], f[1])); } if (m > bs){ bs = m; best = v; } }
+  return best;
+}
+function heroTurn(){
+  if (mode === 'demo') return heroAuto();
+  const t = tile(hero);
+  if (want && open(t[0] + want[0], t[1] + want[1])) return want;
+  return open(t[0] + hero.dx, t[1] + hero.dy) ? [hero.dx, hero.dy] : [0, 0];
+}
+function foeTurn(e){
+  const t = tile(e), h = tile(hero); let o = DIRS.filter(v => open(t[0] + v[0], t[1] + v[1]));
+  if (e.eyes){
+    if (back[t[1]][t[0]] === 0){ e.eyes = false; e.wait = 1; beep(160, 320, .12, 'triangle', .03); return [0, 0]; }
+    return o.reduce((a, v) => back[t[1] + v[1]][wrap(t[0] + v[0])] < back[t[1] + a[1]][wrap(t[0] + a[0])] ? v : a);
+  }
+  const fw = o.filter(v => !(v[0] === -e.dx && v[1] === -e.dy)); if (fw.length) o = fw;
+  const roam = time % 23 < 5;                              // ogni tanto lasciano respiro e tornano verso un angolo
+  let tx = h[0], ty = h[1];
+  if (roam){ tx = e.kind & 1 ? 1 : tc - 2; ty = e.kind & 2 ? tr - 2 : 1; }
+  else if (e.kind === 1){ tx += 3 * hero.dx; ty += 3 * hero.dy; }
+  if (Math.random() < (e.scared ? .3 : e.kind === 2 ? .5 : Math.max(.04, .22 - level * .03))) return o[Math.floor(Math.random() * o.length)];
+  const cost = v => dist(t[0] + v[0], t[1] + v[1], tx, ty) * (e.scared ? -1 : 1) + Math.random() * .4;
+  return o.map(v => [cost(v), v]).sort((a, b) => a[0] - b[0])[0][1];
+}
+function move(e, sp, turn, after){
+  e.acc += sp * U; let k = Math.floor(e.acc); e.acc -= k;
+  while (k-- > 0){
+    if (e.x % TU === 0 && e.y % TU === 0) [e.dx, e.dy] = turn(e) || [0, 0];
+    if (!e.dx && !e.dy) return;
+    e.x += e.dx; e.y += e.dy;
+    if (e === hero && (e.x === tc * TU || e.x === -TU)) hiss(.25, 400, 1800, .08);   // galleria
+    if (e.x >= tc * TU) e.x -= tc * TU; else if (e.x < 0 && e.dx < 0 && e.x <= -TU) e.x += tc * TU;
+    if (after && e.x % TU === 0 && e.y % TU === 0) after();
+  }
+}
+// svolta subito: se il gesto arriva poco prima o poco dopo l'incrocio (mezza casella) la scintilla taglia l'angolo, invece di aspettare l'incrocio dopo
+function corner(){
+  if (mode !== 'play' || !want || !(hero.dx || hero.dy) || (want[0] !== 0) === (hero.dx !== 0) || hero.x < 0 || hero.x > (tc - 1) * TU) return;
+  const horiz = hero.dx !== 0, s = horiz ? hero.dx : hero.dy, p = horiz ? hero.x : hero.y, rem = p % TU; if (!rem) return;
+  const past = s > 0 ? rem : TU - rem, go = (c, ahead) => {
+    const X = horiz ? c : hero.x / TU, Y = horiz ? hero.y / TU : c; if (!open(X, Y) || !open(X + want[0], Y + want[1])) return false;
+    const ox = hero.x + hero.ox, oy = hero.y + hero.oy, k = ahead ? 0 : past;
+    hero.x = X * TU; hero.y = Y * TU; if (ahead) eat(); if (mode !== 'play') return true;
+    [hero.dx, hero.dy] = want; hero.x += want[0] * k; hero.y += want[1] * k; hero.ox = ox - hero.x; hero.oy = oy - hero.y; return true; };
+  const base = s > 0 ? Math.floor(p / TU) : Math.ceil(p / TU);
+  if (past <= 34 && go(base, false)) return;
+  if (TU - past <= 30) go(base + s, true);
+}
+function add(n){ if (mode === 'demo') return; score += n; if (!extra && score >= 10000){ extra = true; lives++; tune([660, 880, 1320], .09); hud(); } }
+const pop = (e, s) => pops.push({x: e.x / U, y: e.y / U, s, t: .9});
+function spark(e, col, n, v = 40){ if (calm.matches) return; n = Math.min(n, 140 - parts.length); while (n-- > 0){ const a = Math.random() * 6.283, s = v * (.3 + Math.random()); parts.push({x: e.x / U + 4, y: e.y / U + 4, vx: Math.cos(a) * s, vy: Math.sin(a) * s, t: .3 + Math.random() * .5, col}); } }
+function eat(){
+  const [x, y] = tile(hero), v = dots[y][x];
+  if (bonus && bonus.hx === x && bonus.hy === y){ const n = 300 + 200 * level; add(n); pop(hero, n); bonus = null; tune([523, 784, 1047], .07); }
+  if (!v) return;
+  dots[y][x] = 0; left--;
+  if (v === 1){ add(10); waka ^= 1; const q = 1 + (map % 5) * .12; beep((waka ? 330 : 440) * q, (waka ? 440 : 330) * q, .05, SONGS[map].w === 'sine' ? 'triangle' : 'square', .03); if (waka) spark(hero, C.dot, 2, 22); }
+  else { add(50); power = Math.max(2.5, 7.5 - level * .5); chain = 0; flash = .15; beep(180, 900, .35, 'sawtooth', .04); hiss(.7, 900, 90, .16); ring(hero, C.y, 46); spark(hero, C.y, 14, 60);
+    for (const e of foes) if (!e.eyes && e.wait <= 0){ e.scared = true; } }
+  const done = 1 - left / total, quarter = Math.floor(done * 4);
+  if (quarter > charge && left){ charge = quarter; beep(660, 660, .07, 'triangle', .06); beep(880 + quarter * 110, 880 + quarter * 110, .12, 'triangle', .06, .08); ring(hero, C.g, 20); }
+  if (done > (given ? .75 : .4) && given < 2){ given++; bonus = {hx: hero.hx, hy: hero.hy, x: hero.hx * TU, y: hero.hy * TU, t: 9}; }
+  hud();
+  if (!left) if (mode === 'demo') build(); else { mode = 'clear'; hold = 2.2; add(level * 500); say(L('Carica!', 'Charged!')); tune([523, 659, 784, 1047, 784, 1047], .11); hud(); }
+}
+function step(dt){
+  if (shake > 0) shake -= dt; for (const q of rings) q.t += dt * 2.2; if (rings.length) rings = rings.filter(q => q.t < 1);
+  if (flash > 0) flash -= dt;
+  for (const p of parts){ p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; } parts = parts.filter(p => p.t > 0);
+  for (const p of pops){ p.t -= dt; p.y -= 8 * dt; } pops = pops.filter(p => p.t > 0);
+  if (mode === 'ready'){ if ((hold -= dt) <= 0){ mode = 'play'; say(''); } return; }
+  if (mode === 'clear'){ if ((hold -= dt) <= 0){ level++; build(); keep(); ready(); } return; }
+  if (mode === 'dying'){ if ((hold -= dt) <= 0){ if (lives > 0){ if (mem.run){ mem.run.lives = lives; save(); } place(); ready(); hud(); } else over(); } return; }
+  time += dt;
+  if (power > 0 && (power -= dt) <= 0) for (const e of foes) e.scared = false;
+  if (bonus && (bonus.t -= dt) <= 0) bonus = null;
+  const up = Math.min(8, level - 1);
+  corner(); const ease = Math.exp(-24 * dt); hero.ox *= ease; hero.oy *= ease;
+  if (mode !== 'play' && mode !== 'demo') return;
+  if (want && mode === 'play' && (hero.dx || hero.dy) && want[0] === -hero.dx && want[1] === -hero.dy) [hero.dx, hero.dy] = want;
+  move(hero, (mode === 'demo' ? 30 : 59 + up) * dt, heroTurn, eat);
+  if (mode !== 'play' && mode !== 'demo') return;
+  for (const e of foes){
+    if (e.wait > 0){ e.wait -= dt; continue; }
+    move(e, (e.eyes ? 95 : e.scared ? 26 : (mode === 'demo' ? 22 : 45 + up * 1.9) - e.kind * 1.2) * dt, foeTurn);
+    if (e.eyes || e.wait > 0 || Math.abs(hero.x - e.x) > 5 * U || Math.abs(hero.y - e.y) > 5 * U) continue;
+    if (e.scared){ e.scared = false; e.eyes = true; const n = 200 << chain++; add(n); pop(e, n); spark(e, FOEC[e.kind][0], 16, 50); for (let i = 0; i <= chain; i++) beep(300 + 150 * i, 600 + 220 * i, .09, 'square', .04, i * .06); ring(e, FOEC[e.kind][0], 24); hud(); }
+    else if (mode === 'demo'){ place(); return; }
+    else { mode = 'dying'; hold = 1.4; lives--; save(); spark(hero, C.y, 40, 70); beep(700, 60, .9, 'sawtooth', .06); hiss(.5, 1200, 80, .14); ring(hero, '#ff6b6b', 60); shake = .35; hud(); return; }
+  }
+}
+
+// ---- disegno
+// scenari: ognuno disegna prima lo sfondo (dove si cammina), poi i muri e i particolari
+const SCENE = [
+  ({px, mass, each, solid, W, H, R, pick, disc, s, rnd}) => {   // Spazio: nebulose, un pianeta lontano e asteroidi
+    s.globalAlpha = .1; for (let i = 0; i < 9; i++) disc(R(W), R(H), 20 + R(26), pick(['#7a3cff', '#1f8fff', '#ff3ea5'])); s.globalAlpha = .3;
+    disc(W * .68 | 0, H * .3 | 0, 24, '#c0703a'); for (let i = -2; i < 3; i++) px((W * .68 | 0) - 20, (H * .3 | 0) + i * 9, 40, 2, '#e8a060'); px((W * .68 | 0) - 38, (H * .3 | 0) + 2, 76, 2, '#f0d8a0'); s.globalAlpha = 1;
+    for (let i = 0; i < 420; i++) px(R(W), R(H), 1, 1, pick(['#f6f3ff', '#8e89d9', '#5a5690']));
+    mass(1, '#33334a'); mass(2, '#a09db8'); mass(3, '#66647e');
+    each((x, y, X, Y) => { if (rnd() < .5){ px(X + 3, Y + 3, 2, 2, '#3e3c54'); px(X + 3, Y + 5, 2, 1, '#b8b5d0'); } if (solid(x, y) && rnd() < .6){ px(X + 6, Y + 6, 4, 3, '#3e3c54'); px(X + 6, Y + 9, 4, 1, '#b8b5d0'); } }); },
+  ({px, mass, each, at, W, H, R, pick, s, rnd}) => {      // Abissi: il mare diventa più scuro verso il fondo; coralli, alghe e pesci
+    ['#0b4a6e', '#0a4263', '#093957', '#08304b', '#07283f', '#062034', '#05182a', '#041020'].forEach((c, i) => px(0, Math.floor(H * i / 8), W, Math.ceil(H / 8), c));
+    s.globalAlpha = .07; for (let i = 0; i < 5; i++){ const x = R(W), q = 6 + R(10); for (let y = 0; y < H * .45; y += 2) px(x + (y >> 1), y, q, 2, '#bff4ff'); } s.globalAlpha = .4;
+    for (let i = 0; i < 26; i++){ const x = R(W), y = R(H), c = pick(['#ffb347', '#ff7ab8', '#7fe0ff']); px(x, y, 4, 2, c); px(x - 2, y - 1, 1, 4, c); px(x - 1, y, 1, 2, c); } s.globalAlpha = 1;
+    mass(1, '#4a1834'); mass(2, '#ff8095'); mass(3, '#c2456a');
+    each((x, y, X, Y) => { if (rnd() < .4) px(X + 2 + R(3), Y + 2 + R(3), 1, 1, '#ffe0b0'); if (!at(x, y - 1) && rnd() < .35){ const c = pick(['#2fc58a', '#5fe0a0', '#ffb347']); px(X + 2, Y - 1, 1, 4, c); px(X + 4, Y - 2, 1, 5, c); px(X + 6, Y, 1, 3, c); } }); },
+  ({px, mass, each, solid, W, H, R, pick, s, rnd}) => {    // Amazzonia: un fiume basso, foglie, chiome e fiori
+    for (let i = 0; i < 500; i++) px(R(W), R(H), 1 + R(2), 1, pick(['#1a3318', '#2a2a12', '#142a14']));
+    for (let y = 0; y < H; y++){ const x = Math.round(W / 2 + Math.sin(y / 34) * W * .24); px(x - 12, y, 26, 1, '#1b3a2a'); px(x - 10, y, 22, 1, '#10465a'); if (y % 5 === 0) px(x - 8 + R(16), y, 4, 1, '#2f7f96'); }
+    mass(0, '#0e2a12'); mass(1, '#4fb84a'); mass(2, '#247030');
+    each((x, y, X, Y) => { for (let i = 0; i < 3; i++) px(X + 2 + R(4), Y + 2 + R(4), 1, 1, pick(['#7fe06a', '#3a9a40', '#17501f'])); if (solid(x, y)){ px(X + 5, Y + 5, 5, 4, '#1a5a26'); px(X + 6, Y + 5, 3, 1, '#7fe06a'); } if (rnd() < .16){ const c = pick(['#ff5fa8', '#ff9a3d', '#ffe06a']); px(X + 3, Y + 2, 1, 3, c); px(X + 2, Y + 3, 3, 1, c); px(X + 3, Y + 3, 1, 1, '#fff'); } }); },
+  ({px, mass, each, solid, W, H, R, pick, rnd}) => {       // Vulcano: laghi di lava tra argini di roccia
+    for (let i = 0; i < 90; i++){ let x = R(W), y = R(H); for (let k = 0; k < 9; k++){ px(x, y, 2, 1, '#45190e'); x += R(3); y += R(3) - 1; } }
+    mass(1, '#3a201a'); mass(2, '#8a5a48'); mass(3, '#4a2c24');
+    each((x, y, X, Y) => { if (solid(x, y)) px(X + 4, Y + 4, 8, 8, '#e8431a'); else if (rnd() < .3) px(X + 3, Y + 3, 2, 1, '#ff8a1f'); });
+    each((x, y, X, Y) => { if (solid(x, y)){ for (let i = 0; i < 2; i++) px(X + 4 + R(5), Y + 4 + R(7), 3, 1, pick(['#ffb02e', '#ff7a1f', '#ffe06a'])); if (rnd() < .2) px(X + 6, Y + 6, 3, 2, '#5a2018'); } }); },
+  ({px, mass, each, at, W, H, R, pick, s, rnd}) => {      // Egitto: sabbia, mattoni, geroglifici e torce
+    for (let i = 0; i < 700; i++) px(R(W), R(H), 1, 1, pick(['#3d2a16', '#4a341c', '#1f1409']));
+    s.globalAlpha = .5; const G = ['010111010', '111101111', '110011110', '101010101', '111010010', '011110011']; for (let i = 0; i < 40; i++){ const X = 8 * R(W / 8) + 2, Y = 8 * R(H / 8) + 2, k = pick(G); [...k].forEach((v, j) => { if (+v) px(X + j % 3, Y + (j / 3 | 0), 1, 1, '#8a6430'); }); } s.globalAlpha = 1;
+    mass(1, '#523614'); mass(2, '#d8aa55');
+    each((x, y, X, Y) => { if (at(x + 1, y)) px(X + 7, Y + 2, 1, 4, '#94682c'); if (at(x, y + 1)) px(X + 2, Y + 7, 4, 1, '#94682c'); px(X + 2, Y + 2, 4, 1, '#f4d488');
+      if (rnd() < .07){ s.globalAlpha = .16; px(X - 6, Y - 6, 20, 20, '#ff9a2e'); px(X - 3, Y - 9, 14, 26, '#ff9a2e'); s.globalAlpha = 1; px(X + 3, Y + 3, 2, 4, '#5a3414'); px(X + 2, Y, 4, 3, '#ff7a1f'); px(X + 3, Y - 1, 2, 3, '#ffe06a'); } }); },
+  ({px, mass, each, at, W, H, R, pick, s, rnd}) => {      // Polo Nord: aurora boreale, ghiaccio e neve
+    ['#38f0a0', '#5ce1ff', '#b06bff'].forEach((c, k) => { for (let i = 0; i < 2; i++){ const b = H * (.12 + k * .13 + i * .45), f = 18 + 7 * k; for (let x = 0; x < W; x += 2){ const y = b + Math.sin(x / f + k * 2 + i) * 12, h = 26 + 10 * Math.sin(x / 9 + k); s.globalAlpha = .17; px(x, y | 0, 2, h | 0, c); s.globalAlpha = .1; px(x, y + h | 0, 2, 14, c); } } }); s.globalAlpha = 1;
+    for (let i = 0; i < 220; i++) px(R(W), R(H), 1, 1, pick(['#cfe8ff', '#5a7fb0']));
+    mass(1, '#1f4a78'); mass(2, '#b8e2f8'); mass(3, '#7dbbe0');
+    each((x, y, X, Y) => { if (!at(x, y - 1)) px(X + (at(x - 1, y) ? 0 : 1), Y + 1, at(x + 1, y) ? 8 : 6, 2, '#ffffff'); if (rnd() < .3) px(X + 3, Y + 4, 1, 2, '#e8f8ff'); }); },
+  ({px, mass, each, solid, W, H, R, pick, s, rnd}) => {    // Neon: riflessi sull'asfalto bagnato e insegne
+    s.globalAlpha = .22; for (let i = 0; i < 130; i++) px(R(W), R(H), 1 + R(2), 6 + R(16), pick(['#ff3ea5', '#1fd0ff', '#8a4bff'])); s.globalAlpha = 1;
+    mass(0, '#2a0a30'); mass(1, '#5a1650'); mass(2, '#ff4fb0'); mass(3, '#120a22');
+    each((x, y, X, Y) => { if (!solid(x, y)) return; const q = rnd(); if (q < .3){ const c = pick(['#1fd0ff', '#ffe04a', '#5cff9a', '#ff6bd0']); px(X + 4, Y + 5, 7, 5, c); px(X + 5, Y + 6, 5, 3, '#120a22'); px(X + 6, Y + 7, 1 + R(3), 1, c); } else if (q < .75){ px(X + 5, Y + 4, 2, 2, pick(['#6a5ad0', '#ffd98a', '#33285a'])); px(X + 9, Y + 8, 2, 2, pick(['#33285a', '#1fd0ff', '#33285a'])); } }); },
+  ({px, mass, each, at, W, H, R, pick, rnd}) => {         // Centrale: pavimento a piastre, cavi e isolatori
+    for (let y = 0; y < H; y += 16) for (let x = 0; x < W; x += 16){ px(x, y, 16, 1, '#1a1f28'); px(x, y, 1, 16, '#1a1f28'); px(x + 2, y + 2, 1, 1, '#2a303c'); }
+    for (let i = 0; i < 14; i++){ const X = 16 * R(W / 16), Y = 16 * R(H / 16); for (let k = 0; k < 16; k += 4) for (let j = 0; j < 3; j++) px(X + k + (2 - j), Y + 13 + j - 1, 2, 1, '#6a5a1c'); }
+    mass(1, '#05070a'); mass(2, '#7d8aa5'); mass(3, '#ff7a2f');
+    each((x, y, X, Y) => { const n = DIRS.filter(v => at(x + v[0], y + v[1])).length; if (n < 2 || n > 2 && rnd() < .5){ px(X, Y, 8, 8, '#05070a'); px(X + 1, Y + 1, 6, 6, '#d8e2f0'); px(X + 2, Y + 2, 4, 4, '#2a6fd0'); px(X + 3, Y + 2, 1, 2, '#bfe8ff'); px(X + 4, Y + 4, 1, 2, '#bfe8ff'); } else if (rnd() < .2) px(X + 2, Y + 2, 4, 4, '#aab6cc'); }); }
+];
+// atmosfera in movimento: bolle, neve, pioggia, braci, lucciole
+const h01 = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
+function ambient(vw, vh){
+  const k = MAPS[map].amb; if (!k || calm.matches) return;
+  const t = performance.now() / 1000, mod = (a, b) => ((a % b) + b) % b, n = {rain: 46, snow: 40, stars: 22, sparks: 10}[k] || 26;
+  for (let i = 0; i < n; i++){
+    const a = h01(i + 1), b = h01(i + 77), c = h01(i + 211), at = (vx, vy) => [cam.x + mod(a * vw + vx * t - cam.x, vw), cam.y + mod(b * vh + vy * t - cam.y, vh)]; let p;
+    if (k === 'bubbles'){ p = at(0, -8 - 14 * c); const x = p[0] + Math.sin(t * 2 + i) * 2, q = c > .6 ? 3 : 2; box(x, p[1], q, q, 'rgba(160,230,255,.4)'); box(x, p[1], 1, 1, '#e8fbff'); }
+    else if (k === 'snow'){ p = at(Math.sin(i) * 5, 10 + 14 * c); box(p[0], p[1], c > .7 ? 2 : 1, c > .7 ? 2 : 1, 'rgba(255,255,255,.75)'); }
+    else if (k === 'rain'){ p = at(-14, 170 + 70 * c); box(p[0], p[1], .5, 6, 'rgba(150,200,255,.4)'); }
+    else if (k === 'embers'){ p = at(Math.sin(i) * 6, -10 - 16 * c); box(p[0] + Math.sin(t * 3 + i) * 2, p[1], 1, 1, c > .5 ? '#ffb02e' : '#ff5a1f'); }
+    else if (k === 'dust'){ p = at(10 + 10 * c, 2); box(p[0], p[1], 1, 1, 'rgba(244,212,136,.4)'); }
+    else if (k === 'flies'){ if (Math.sin(t * 2 + i * 9) > 0){ p = at(Math.sin(i) * 5, Math.cos(i) * 5); box(p[0], p[1], 1, 1, '#e6ff7a'); } }
+    else if (k === 'stars'){ p = at(0, 0); if (Math.sin(t * 3 + i * 5) > .5){ box(p[0] - 1, p[1], 3, 1, '#cfd0ff'); box(p[0], p[1] - 1, 1, 3, '#cfd0ff'); } }
+    else if (k === 'sparks'){ if (h01(Math.floor(t * 7) + i * 31) > .8){ p = at(0, 0); box(p[0], p[1], 1, 3, '#8fe6ff'); box(p[0] + 1, p[1] + 2, 1, 3, '#fff'); } }
+  }
+}
+function paint(m, w){                                     // disegna una volta sola pavimento e muri della mappa
+  const {tc, tr, hi, lo, bg} = MAPS[m], c = document.createElement('canvas'); c.width = tc * T; c.height = tr * T; const s = c.getContext('2d'), rnd = seed(77 + m);
+  const at = (x, y) => x >= 0 && y >= 0 && x < tc && y < tr && w[y][x], px = (x, y, a, b, col) => { s.fillStyle = col; s.fillRect(x, y, a, b); };
+  const mass = (o, col) => { const q = T - 2 * o; s.fillStyle = col;   // muri rientrati di o pixel, uniti a quelli vicini
+    for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++) if (at(x, y)){ const X = x * T + o, Y = y * T + o, a = at(x + 1, y), b = at(x, y + 1);
+      s.fillRect(X, Y, q, q); if (a) s.fillRect(X, Y, T, q); if (b) s.fillRect(X, Y, q, T); if (a && b && at(x + 1, y + 1)) s.fillRect(X, Y, T, T); } };
+  px(0, 0, c.width, c.height, bg);
+  const each = f => { for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++) if (at(x, y)) f(x, y, x * T, y * T); }, solid = (x, y) => at(x + 1, y) && at(x, y + 1) && at(x + 1, y + 1);
+  const W = c.width, H = c.height, R = n => Math.floor(rnd() * n), pick = a => a[R(a.length)], disc = (x, y, q, col) => { for (let j = -q; j <= q; j++){ const k = Math.round(Math.sqrt(q * q - j * j)); px(x - k, y + j, 2 * k, 1, col); } };
+  if (m > 4){ SCENE[m - 5]({s, px, mass, each, solid, at, W, H, R, pick, disc, rnd, tc, tr}); return c; }
+  for (let i = tc * tr / 3; i > 0; i--) px(Math.floor(rnd() * c.width), Math.floor(rnd() * c.height), 1, 1, lo);
+  if (m === 0){ mass(2, lo); mass(3, hi); }
+  if (m === 1){ mass(2, lo); mass(3, hi); for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++) if (at(x, y) && DIRS.filter(v => at(x + v[0], y + v[1])).length < 2){ px(x * T + 1, y * T + 1, 6, 6, '#ffd23f'); px(x * T + 3, y * T + 3, 2, 2, bg); } }
+  if (m === 2){ mass(1, lo); mass(2, hi); mass(3, '#251634'); for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++) if (at(x, y) && x && y && x < tc - 1 && y < tr - 1) for (const [a, b] of [[3, 3], [3, 7], [7, 3], [7, 7]]) if ((a < 5 || at(x + 1, y)) && (b < 5 || at(x, y + 1)) && (a < 5 || b < 5 || at(x + 1, y + 1))) px(x * T + a, y * T + b, 2, 2, rnd() < .45 ? '#ffd98a' : '#4a3260'); }
+  if (m === 3){ mass(1, lo); mass(2, hi); mass(3, lo); for (let y = 1; y < tr - 1; y++) for (let x = 1; x < tc - 1; x++) if (at(x, y) && rnd() < .3){ px(x * T + 3, y * T + 2, 2, 4, '#5ce1ff'); px(x * T + 3, y * T + 2, 1, 2, '#f6f3ff'); } }
+  if (m === 4){ mass(1, '#3a1420'); mass(2, hi); s.globalCompositeOperation = 'source-over'; for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++) if (at(x, y)){ if (at(x + 1, y)) px(x * T + 6, y * T + 2, 1, 4, lo); if (at(x, y + 1)) px(x * T + 2, y * T + 6, 4, 1, lo); px(x * T + 3, y * T + 3, 2, 2, lo); } }
+  return c;
+}
+const thumbs = [];
+function thumb(m){ return thumbs[m] = thumbs[m] || paint(m, gen(m, seed(0x5EED51 + m * 104729))); }
+const tg = hz => calm.matches ? 0 : Math.floor(performance.now() / 500 * hz) & 1;
+function box(x, y, w, h, col){ g.fillStyle = col; g.fillRect(Math.round(x * K), Math.round(y * K), Math.round(w * K), Math.round(h * K)); }
+function put(s, e, dy = 0){                               // disegni da 12 pixel centrati sulla casella da 8; nella galleria si vedono da tutti e due i lati
+  const x = e.x / U - 2, y = e.y / U - 2 + dy, W = tc * T;
+  for (const q of [x, x - W, x + W]) if (q > -12 && q < W) g.drawImage(s, Math.round(q * K), Math.round(y * K), 12 * K, 12 * K);
+}
+function pupils(e, cols, r, h, dn){ const X = e.x / U - 2, Y = e.y / U - 2; for (const c of cols) box(X + c + (e.dx > 0 ? 1 : 0), Y + r + (e.dy > 0 || dn ? 1 : 0), 1, h, C.k); }
+const halos = {};
+function glow(e, col, r){                                // alone preparato una volta sola
+  const id = col + r * K; let c = halos[id];
+  if (!c){ c = halos[id] = document.createElement('canvas'); c.width = c.height = 2 * r * K; const q = c.getContext('2d'), a = q.createRadialGradient(r * K, r * K, 0, r * K, r * K, r * K); a.addColorStop(0, col); a.addColorStop(1, 'transparent'); q.fillStyle = a; q.fillRect(0, 0, c.width, c.height); }
+  g.drawImage(c, Math.round(((e.x + (e.ox || 0)) / U + 4 - r) * K), Math.round(((e.y + (e.oy || 0)) / U + 4 - r) * K));
+}
+function draw(){
+  const jolt = shake > 0 && !calm.matches ? shake * 8 : 0, ox = Math.round((cam.x + (Math.random() - .5) * jolt) * K), oy = Math.round((cam.y + (Math.random() - .5) * jolt) * K), vw = cv.width / K, vh = cv.height / K;
+  g.setTransform(1, 0, 0, 1, -ox, -oy); g.imageSmoothingEnabled = false;
+  g.globalAlpha = 1; g.fillStyle = MAPS[map].bg; g.fillRect(ox, oy, cv.width, cv.height);
+  g.globalAlpha = mode === 'clear' && tg(3) ? .35 : 1; g.drawImage(stat, 0, 0, tc * T * K, tr * T * K); g.globalAlpha = 1;
+  if (flash > 0 && !calm.matches){ g.fillStyle = 'rgba(255,240,168,.18)'; g.fillRect(ox, oy, cv.width, cv.height); }
+  if (mode !== 'dying') glow(hero, power > 0 ? 'rgba(255,210,63,.45)' : 'rgba(255,210,63,.22)', power > 0 ? 30 : 20);
+  ambient(vw, vh);
+  for (let y = Math.max(0, Math.floor(cam.y / T) - 1); y < Math.min(tr, (cam.y + vh) / T + 1); y++) for (let x = Math.max(0, Math.floor(cam.x / T) - 1); x < Math.min(tc, (cam.x + vw) / T + 1); x++){ const v = dots[y][x]; if (v === 1) box(x * T + 3, y * T + 3, 2, 2, C.dot); else if (v === 2) put(spr(BOLT), {x: x * TU, y: y * TU}, tg(2)); }
+  if (bonus && (bonus.t > 2.5 || !tg(4))) put(spr(CELL), bonus, tg(1.5));
+  for (const e of foes){
+    if (mode === 'clear') break;
+    if (e.eyes){ put(spr(EYES), e); pupils(e, [2, 8], 4, 2); continue; }
+    g.globalAlpha = e.wait > 0 ? .45 : 1;
+    put(spr(FOE[tg(3)], e.scared ? power < 2 && tg(3) ? PALE : SCARED : FOEC[e.kind]), e); pupils(e, [2, 8], 4, 2, e.scared); g.globalAlpha = 1;
+  }
+  if (mode !== 'dying' && !(mode === 'over')){ const v = {x: hero.x + hero.ox, y: hero.y + hero.oy, dx: hero.dx, dy: hero.dy}; put(spr(HERO[tg(3)]), v); pupils(v, [4, 7], 5, 2); }
+  if (power > 0 && mode === 'play' && Math.random() < .35) spark(hero, Math.random() < .5 ? C.y : '#fffbe0', 1, 14);
+  for (const q of rings){ const d = q.r * q.t, n = 20; g.globalAlpha = 1 - q.t; for (let i = 0; i < n; i++) box(Math.round(q.x + Math.cos(i / n * 6.283) * d), Math.round(q.y + Math.sin(i / n * 6.283) * d), 2, 2, q.col); g.globalAlpha = 1; }
+  for (const p of parts) box(p.x, p.y, 1.5, 1.5, p.col);
+  g.font = Math.max(1, Math.floor(K * .6)) * 8 + 'px VoltlyPixel,monospace'; g.textAlign = 'center';
+  for (const p of pops){ const x = Math.max(12, Math.min(tc * T - 12, p.x + 4)) * K, y = p.y * K; g.fillStyle = '#000'; g.fillText(p.s, x + 2, y + 2); g.fillStyle = C.w; g.fillText(p.s, x, y); }
+  // al bordo dello schermo: dove sono gli scarabei vicini e, alla fine, gli ultimi puntini
+  const edge = (x, y, col, n) => { if (x > cam.x - 2 && x < cam.x + vw + 2 && y > cam.y - 2 && y < cam.y + vh + 2) return; const a = Math.max(cam.x + 1, Math.min(cam.x + vw - n - 1, x - n / 2)), b = Math.max(cam.y + 1, Math.min(cam.y + vh - n - 1, y - n / 2)); box(a - .5, b - .5, n + 1, n + 1, '#000'); box(a, b, n, n, col); };
+  if (mode === 'play' || mode === 'ready'){
+    for (const e of foes) if (!e.eyes && e.wait <= 0 && dist(e.x, e.y, hero.x, hero.y) < 14 * TU) edge(e.x / U + 4, e.y / U + 4, e.scared ? SCARED[0] : FOEC[e.kind][0], 5);
+    if (left <= 25) for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++) if (dots[y][x]) edge(x * T + 4, y * T + 4, C.dot, 3);
+  }
+}
+let shown = -1, charge = 0, rings = [], shake = 0;
+const ring = (e, col, r) => { if (!calm.matches && mode !== 'demo') rings.push({x: e.x / U + 4, y: e.y / U + 4, col, r, t: 0}); };   // onda quadrettata che si allarga
+function hud(){
+  if (mode !== 'demo' && score > (mem.recs[map] || 0))mem.recs[map] = score;      // si salva a fine vita, livello o pausa: scrivere a ogni puntino rallentava
+  $('score').textContent = score; $('lvl').textContent = note || L('Livello ', 'Level ') + level; $('lvl').classList.toggle('hi', !!note); $('best').textContent = 'Top ' + (mem.recs[map] || 0);
+  const l = $('lives').getContext('2d'); l.clearRect(0, 0, 60, 12); for (let i = 0; i < Math.min(4, lives); i++) l.drawImage(spr(HERO[0]), i * 14, 0);
+  l.canvas.setAttribute('aria-label', L('Vite: ', 'Lives: ') + lives);
+  // la batteria di Voltly: dieci segmenti, rossa, gialla e verde, si carica con i puntini
+  const n = Math.floor((1 - left / total) * 10); if (n === shown) return; shown = n;
+  const b = $('bat').getContext('2d'), px = (x, y, w, h, c) => { b.fillStyle = c; b.fillRect(x, y, w, h); };
+  const t = n <= 2 ? ['#ff8a8a', '#ff4d4d', '#b01e2a'] : n <= 5 ? ['#fff08a', '#ffd23f', '#c9930a'] : ['#9dffb0', '#3ddc57', '#1e9e3a'];
+  b.clearRect(0, 0, 60, 19); px(2, 2, 53, 15, C.e); px(1, 3, 55, 13, C.e); px(56, 6, 3, 7, C.e); px(3, 4, 51, 11, '#0b0a1f');
+  for (let i = 0; i < 10; i++){ const x = 4 + i * 5, c = i < n ? t : ['#34307a', '#26235f', '#1b1946']; px(x, 5, 4, 9, c[1]); px(x, 5, 4, 1, c[0]); px(x, 12, 4, 2, c[2]); }
+  $('bat').setAttribute('aria-label', L('Batteria: ', 'Battery: ') + Math.floor((1 - left / total) * 100) + '%');
+}
+
+// ---- schermate
+function say(s){ note = s; hud(); }              // gli avvisi stanno in alto, mai sopra il labirinto
+function ready(){ mode = 'ready'; hold = 1; say(L('Pronti!', 'Ready!')); }
+const SND = () => [L('Suoni: no', 'Sound: off'), L('Suoni: solo effetti', 'Sound: effects only'), L('Suoni e musica', 'Sound and music')];
+const mapName = i => (MAPS[i] || MAPS[0])[lang], back0 = () => [L('Indietro', 'Back'), goBack, 1];
+const HOW = () => [L('Scorri il dito per guidare la scintilla', 'Swipe to steer the spark'), L('Mangia i puntini e carica la batteria al 100%', 'Eat the dots and charge the battery to 100%'), L('Scappa dagli scarabei', 'Run away from the beetles'), L('Col fulmine li mangi tu, per qualche secondo', 'With a bolt you can eat them for a few seconds'), L('Le pile che compaiono valgono punti extra', 'The batteries that appear are worth extra points')];
+// novità di questa versione, mostrate una volta dopo l'aggiornamento
+const NEWS = () => L('\u2022 Otto mappe nuove: Spazio, Abissi, Amazzonia, Vulcano, Egitto, Polo Nord, Neon e Centrale.\n\u2022 Comandi più pronti e scintilla più veloce.\n\u2022 Musica e suoni diversi per ogni mappa.\n\u2022 Nelle opzioni scegli 30, 60 o 120 fps.\n\u2022 Il gioco si aggiorna da solo: cerca le nuove versioni e le installa da qui.\n\u2022 Italiano e inglese, secondo la lingua del telefono.', '\u2022 Eight new maps: Space, Deep sea, Amazon, Volcano, Egypt, Arctic, Neon and Power.\n\u2022 Quicker controls and a faster spark.\n\u2022 Different music and sounds on every map.\n\u2022 Pick 30, 60 or 120 fps in the options.\n\u2022 The game updates itself: it finds new versions and installs them from here.\n\u2022 Italian and English, following your phone language.');
+// ---- aggiornamenti: solo nell'app Android, che fa la richiesta a GitHub, lo scaricamento e i controlli
+function upd(){ try { return JSON.parse(app.state(lang)); } catch (x) { return null; } }
+const DLERR = {network: ['Connessione assente o interrotta.', 'No connection, or it was interrupted.'], space: ['Spazio insufficiente sul telefono.', 'Not enough space on the phone.'], rate: ['GitHub ha ricevuto troppe richieste. Riprova più tardi.', 'GitHub got too many requests. Try again later.'], missing: ['In questa versione non c\'è un file da scaricare.', 'This version has no file to download.'],
+  corrupt: ['Il file scaricato non è valido.', 'The downloaded file is not valid.'], old: ['Il file scaricato non è più recente di questa versione.', 'The downloaded file is not newer than this version.'], signature: ['La firma non corrisponde a quella dell\'app installata.', 'The signature does not match the installed app.'], other: ['Aggiornamento non riuscito.', 'The update failed.']};
+function updView(notice){
+  const u = upd(); if (!u) return {ttl: L('Aggiornamenti', 'Updates'), items: [back0()]};
+  const d = u.dl, ttl = L('Aggiornamenti', 'Updates'), get = [L('Scarica e installa', 'Download and install'), () => { app.download(); show('upd'); }, 1], web = [L('Apri la pagina', 'Open the page'), () => app.page()];
+  if (d.s === 'downloading') return {ttl, txt: L('Scarico la versione ', 'Downloading version ') + d.v + ': ' + d.pct + '%', bar: d.pct, items: [[L('Annulla', 'Cancel'), () => { app.cancel(); show('upd'); }]]};
+  if (d.s === 'ready') return {ttl, txt: L('Versione ' + d.v + ' scaricata. Android ti chiederà conferma.', 'Version ' + d.v + ' downloaded. Android will ask you to confirm.'), items: [[L('Installa', 'Install'), () => app.install(), 1], [L('Indietro', 'Back'), goBack]]};
+  if (d.s === 'perm') return {ttl, txt: L('Per installare, Android chiede di autorizzare il gioco. Attiva il permesso, poi torna qui.', 'To install, Android asks you to allow the game. Turn the permission on, then come back here.'), items: [[L('Apri impostazioni', 'Open settings'), () => app.settings(), 1], [L('Annulla', 'Cancel'), () => { app.cancel(); show('upd'); }]]};
+  if (d.s === 'error') return {ttl, txt: L(...(DLERR[d.err] || DLERR.other)), items: [u.apk && [L('Riprova', 'Try again'), () => { app.download(); show('upd'); }, 1], web, [L('Indietro', 'Back'), () => { app.cancel(); goBack(); }]]};
+  if (u.available && notice) return {ttl: L('Nuova versione ', 'New version ') + u.latest, txt: u.notes, long: true, items: [u.apk ? get : web, [L('Più tardi', 'Later'), () => { app.later(); show('menu'); }]]};
+  const st = u.checking ? L('Controllo in corso...', 'Checking...') : u.status === 'error' ? L('Impossibile controllare gli aggiornamenti', 'Could not check for updates') + (u.why ? ' (' + u.why + ')' : '') + '.' : u.available ? L('Disponibile la versione ', 'Version available: ') + u.latest + (u.notes ? '\n\n' + u.notes : '') : u.status === 'none' ? '' : L('Il gioco è aggiornato.', 'The game is up to date.');
+  return {ttl, txt: L('Versione installata: ', 'Installed version: ') + u.version + (st ? '\n' + st : ''), long: u.available && !!u.notes, items: [u.available && (u.apk ? get : web),
+    !u.checking && [L('Cerca aggiornamenti', 'Check for updates'), () => { app.check(); show('upd'); }],
+    [L('Controllo automatico: ', 'Automatic check: ') + (u.auto ? L('sì', 'on') : L('no', 'off')), () => { app.setAuto(!u.auto); show('upd', sel); }], [L('Indietro', 'Back'), goBack, !u.available]]};
+}
+// l'app chiama questa quando cambia qualcosa; l'avviso esce solo nel menu principale, mai durante una partita
+window.aggiorna = () => {
+  if ($('ov').hidden || held !== null) return;
+  if (view === 'upd' || view === 'notice') return show(view);
+  if (view === 'menu') show('menu');
+};
+const VIEWS = {
+  menu: () => { const u = app && upd(); return {items: [
+    mem.run && [L('Continua', 'Continue'), resume, 1, mapName(mem.run.map) + L(', livello ', ', level ') + mem.run.level], [mem.run ? L('Nuova partita', 'New game') : L('Gioca', 'Play'), () => show('maps'), !mem.run],
+    [L('Come si gioca', 'How to play'), () => show('how')], [L('Opzioni', 'Options'), () => show('opt')], u && u.available && [L('Aggiorna alla ', 'Update to ') + u.latest, () => show('upd')]]}; },
+  news: () => ({ttl: L('Novità', "What's new"), txt: NEWS(), long: true, items: [['OK', () => { mem.ver = upd().version; save(); show('menu'); }, 1]]}),
+  upd: () => updView(false), notice: () => updView(true),
+  maps: () => ({ttl: L('Mappe', 'Maps'), maps: true, items: [...MAPS.map((m, i) => [m[lang], () => start(i), 0, mem.recs[i] ? String(mem.recs[i]) : '\u00A0', i]), back0()]}),
+  how: () => ({ttl: L('Come si gioca', 'How to play'), how: true, items: [back0()]}),
+  opt: () => ({ttl: L('Opzioni', 'Options'), items: [
+    [SND()[mem.snd], () => { mem.snd = (mem.snd + 2) % 3; save(); show('opt', sel); }],
+    [mem.whole ? L('Vista: mappa intera', 'View: whole map') : L('Vista: da vicino', 'View: close up'), () => { mem.whole = !mem.whole; save(); fit(); show('opt', sel); }],
+    [L('Fluidità: ', 'Frame rate: ') + mem.fps + ' fps', () => { mem.fps = {30: 60, 60: 120}[mem.fps] || 30; save(); pace(); show('opt', sel); }, 0, mem.fps === 120 ? hz() : ''],
+    [mem.lang === 'auto' ? L('Lingua: automatica', 'Language: automatic') : L('Lingua: italiano', 'Language: English'), () => { mem.lang = {auto: 'it', it: 'en', en: 'auto'}[mem.lang] || 'auto'; save(); speak(); show('opt', sel); }],
+    app && [L('Aggiornamenti', 'Updates'), () => show('upd')], back0()]}),
+  pause: () => ({ttl: L('Pausa', 'Paused'), txt: mapName(map) + L(', livello ', ', level ') + level + ', ' + score + L(' punti', ' points'), items: [[L('Continua', 'Continue'), unpause, 1], [L('Opzioni', 'Options'), () => show('opt')], [L('Menu principale', 'Main menu'), home]]}),
+  over: () => ({ttl: L('Batteria scarica', 'Battery empty'), txt: score > old && score > 0 ? L('Nuovo record: ', 'New record: ') + score + L(' punti!', ' points!') : score + L(' punti, livello ', ' points, level ') + level + '. Record: ' + mem.recs[map] + '.', items: [[L('Riprova', 'Try again'), () => start(map), 1], [L('Cambia mappa', 'Change map'), () => show('maps')], [L('Menu principale', 'Main menu'), home]]})
+};
+function speak(){
+  const sys = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+  lang = mem.lang === 'it' || mem.lang === 'en' ? mem.lang : /^it\b/i.test(sys) ? 'it' : 'en'; document.documentElement.lang = lang;
+  $('pause').setAttribute('aria-label', L('Pausa', 'Pause')); $('cv').setAttribute('aria-label', L('Labirinto di gioco', 'Game maze')); document.querySelector('.dlg').setAttribute('aria-label', L('Menu di gioco', 'Game menu')); $('bar').setAttribute('aria-label', L('Scaricamento', 'Download'));
+  $('how').textContent = ''; HOW().forEach((t, i) => { const li = document.createElement('li'), c = document.createElement('canvas'); c.width = c.height = 12; c.getContext('2d').drawImage([spr(HERO[0]), spr(DOT), spr(FOE[0], FOEC[1]), spr(BOLT), spr(CELL)][i], 0, 0); li.append(c, t); $('how').append(li); });
+  if (hero){ shown = -1; hud(); }
+}
+addEventListener('languagechange', () => { speak(); if (!$('ov').hidden) show(view); });
+let view = 'menu', from0 = 'menu', from1 = 'menu', sel = -1;
+function show(v, keepSel = -1){
+  if (v === 'upd' && view !== 'upd') from1 = view;
+  if (v === 'menu' || v === 'pause' || v === 'over') from0 = v;
+  if (v === 'menu' && app){ const u = upd();                // prima le novità della versione appena installata, poi l'eventuale avviso
+    if (u && mem.ver !== u.version){ if (fresh || !mem.ver && u.version !== '1.3'){ mem.ver = u.version; save(); } else v = 'news'; }
+    if (u && v === 'menu' && u.notice) v = 'notice'; }
+  view = v; const d = VIEWS[v](), m = $('menu'); m.textContent = '';
+  $('ttl').textContent = d.ttl || ''; $('ttl').hidden = !d.ttl; $('txt').textContent = d.txt || ''; $('txt').hidden = !d.txt; $('how').hidden = !d.how; $('txt').className = d.long ? 'long' : ''; $('bar').hidden = d.bar === undefined; $('bar').firstChild.style.width = (d.bar || 0) + '%'; $('bar').setAttribute('aria-valuenow', d.bar || 0);
+  m.className = d.maps ? 'maps' : ''; $('hero').hidden = !!d.maps || !!d.long;
+  for (const [label, run, main, sub, pic] of d.items.filter(Boolean)){ const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'go'; b.onclick = run;
+    if (pic !== undefined){ const t = thumb(pic), c = document.createElement('canvas'); c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0); b.prepend(c); }
+    if (sub){ const q = document.createElement('small'); q.textContent = sub; if (pic === undefined) q.style.cssText = 'display:block;color:inherit;line-height:1.2'; b.append(q); }
+    m.append(b); }
+  $('ov').hidden = false; $('ov').scrollTop = 0; $('ov').style.touchAction = $('ov').scrollHeight > $('ov').clientHeight + 1 ? 'pan-y' : 'none'; mark(keepSel);
+}
+const hide = () => { $('ov').hidden = true; sel = -1; };
+const goBack = () => show(view === 'upd' && from1 === 'opt' ? 'opt' : from0);
+function mark(i){ if (i !== sel && i >= 0) tick(520); sel = i; [...$('menu').children].forEach((b, j) => b.classList.toggle('sel', i === j)); }
+function keep(){ mem.run = {map, level, score, lives, extra}; save(); }
+function start(m){ hide(); map = mem.map = m; old = mem.recs[map] || 0; level = 1; score = 0; lives = 3; extra = false; mode = 'ready'; build(); keep(); ready(); tune([392, 523, 659, 784], .12); }
+function resume(){ hide(); map = MAPS[mem.run.map] ? mem.run.map : 0; old = mem.recs[map] || 0; ({level, score, lives, extra} = mem.run); mode = 'ready'; build(); ready(); tune([392, 523, 659, 784], .12); }
+function home(){ mode = 'demo'; level = 1; score = 0; lives = 3; note = ''; build(); show('menu'); }
+function unpause(){ hide(); mode = prev; if (mode === 'play' || mode === 'ready') ready(); }
+let old = 0;
+function over(){ mode = 'over'; mem.run = null; save(); show('over'); }
+function pause(){ if (!['play', 'ready', 'dying', 'clear'].includes(mode)) return; save(); prev = mode; mode = 'pause'; show('pause'); }
+$('pause').onclick = () => { pause(); };
+window.pausa = pause;                                   // l'app Android va in secondo piano
+window.indietro = () => {                               // tasto Indietro dell'app Android: false = esci
+  if ($('ov').hidden) pause(); else if (view === 'menu') return false; else if (['how', 'opt', 'maps', 'upd'].includes(view)) goBack(); else if (view === 'news' || view === 'notice') $('menu').lastChild.click(); else home();
+  return true;
+};
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+
+// ---- comandi: dito ovunque, tastiera
+const steer = i => { want = DIRS[i]; };
+const axis = (x, y) => Math.abs(x) > Math.abs(y) ? (x > 0 ? 0 : 2) : (y > 0 ? 1 : 3);
+// nell'app il gesto lo legge Android (window.via), senza l'attesa che il browser aggiunge all'inizio di ogni tocco; nella pagina lo legge questo codice
+let from = null; const native = (() => { try { return !!app.swipe(); } catch (x) { return false; } })();
+window.via = i => { if ($('ov').hidden) steer(i); };
+addEventListener('pointerdown', e => { if (!native && $('ov').hidden && !e.target.closest('button')) from = {x: e.clientX, y: e.clientY, id: e.pointerId}; });
+addEventListener('pointermove', e => {
+  if (!from || e.pointerId !== from.id) return;
+  for (const q of e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]){
+    const x = q.clientX - from.x, y = q.clientY - from.y, a = Math.max(Math.abs(x), Math.abs(y)), b = Math.min(Math.abs(x), Math.abs(y));
+    if (a >= 7 && (a > b * 1.3 || a >= 16)){ steer(axis(x, y)); from.x = q.clientX; from.y = q.clientY; }
+  }
+});
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { from = null; });
+document.addEventListener('touchmove', e => { if ($('ov').hidden) e.preventDefault(); }, {passive: false});
+let held = null;
+const under = e => [...$('menu').children].findIndex(b => { const q = b.getBoundingClientRect(); return e.clientX >= q.left - 7 && e.clientX <= q.right + 7 && e.clientY >= q.top - 7 && e.clientY <= q.bottom + 7; });
+$('ov').addEventListener('pointerdown', e => { if (held === null && e.button === 0){ held = e.pointerId; mark(under(e)); } });
+addEventListener('pointermove', e => { if (e.pointerId === held) mark(under(e)); });
+addEventListener('pointerup', e => { if (e.pointerId !== held) return; held = null; wake(); const b = $('menu').children[under(e)]; mark(-1); if (b){ tick(780); b.click(); } });
+addEventListener('pointercancel', e => { if (e.pointerId === held){ held = null; mark(-1); } });
+$('menu').addEventListener('click', e => { if (e.isTrusted && e.detail > 0){ e.stopPropagation(); e.preventDefault(); } }, true);   // il tocco è già gestito qui sopra; restano tastiera e lettori di schermo
+addEventListener('keydown', e => {
+  if (!$('ov').hidden){
+    const b = [...$('menu').children], at = b.indexOf(document.activeElement), d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
+    if (d){ b[(at + d + b.length) % b.length].focus(); e.preventDefault(); } else if (e.key === 'Escape') window.indietro(); else wake();
+    return;
+  }
+  const i = {ArrowRight: 0, ArrowDown: 1, ArrowLeft: 2, ArrowUp: 3, d: 0, s: 1, a: 2, w: 3}[e.key];
+  if (i !== undefined && $('ov').hidden){ steer(i); e.preventDefault(); }
+  else if ((e.key === 'p' || e.key === 'Escape') && $('ov').hidden) pause();
+});
+
+// ---- avvio
+const hc = $('hero').getContext('2d');
+function badge(){ hc.clearRect(0, 0, 64, 16); hc.drawImage(spr(HERO[tg(2)]), 2, 2); foes.slice(0, 3).forEach((e, i) => { hc.drawImage(spr(FOE[tg(2)], FOEC[i]), 20 + i * 15, 2); hc.fillStyle = C.k; hc.fillRect(22 + i * 15, 6, 1, 2); hc.fillRect(28 + i * 15, 6, 1, 2); }); hc.fillStyle = C.k; hc.fillRect(7, 7, 1, 2); hc.fillRect(10, 7, 1, 2); }
+// 30, 60 o 120 disegni al secondo: la velocità del gioco non cambia. Lo schermo decide il massimo: a 120 l'app chiede ad Android i 120 Hz
+let last = 0, next = 0, seen = 0, rate = 60;
+const hz = () => L('schermo ora a ', 'screen now at ') + Math.round(rate) + ' Hz';
+function pace(){ try { if (app && app.fps) app.fps(mem.fps); } catch (x) {} }
+setInterval(() => { const q = view === 'opt' && !$('ov').hidden && mem.fps === 120 && $('menu').querySelector('small'); if (q) q.textContent = hz(); }, 500);
+function frame(t){
+  requestAnimationFrame(frame);
+  if (t > seen && t - seen < 100) rate += (1000 / (t - seen) - rate) * .04; seen = t;
+  const gap = 1000 / mem.fps; if (t < next - Math.min(3, gap / 3)) return; next = t - next > 100 ? t + gap : next + gap;
+  const dt = Math.min(.07, (t - last) / 1000 || 0); last = t;
+  if (mode !== 'pause' && mode !== 'over' && !(mode === 'demo' && calm.matches)) for (let n = Math.ceil(dt * 119), k = n; k-- > 0;) step(dt / n);
+  music(dt); look(calm.matches ? 1 : 1 - Math.exp(-9 * dt)); draw(); if (!$('ov').hidden) badge();
+}
+function boot(d){
+  speak();
+  if (d && d.level > 0 && d.lives > 0){ map = MAPS[d.map] ? d.map : 0; level = d.level | 0; score = d.score | 0; lives = d.lives | 0; extra = !!d.extra; old = mem.recs[map] || 0; mode = 'ready'; build(); pause(); }
+  else { build(); show('menu'); }
+  const size = new ResizeObserver(() => { fit(); }); size.observe($('stage'));
+  pace(); requestAnimationFrame(frame);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => mode === 'demo' || mode === 'over' ? {} : {map, level, score, lives, extra});
+if (hot?.ready) hot.ready(boot); else boot(hot?.data);
+}
+</script>
+</body>
+</html>

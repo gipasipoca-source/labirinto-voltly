@@ -1,0 +1,10 @@
+# La chiave di firma e le password non vanno mai qui
+firma/
+*.p12
+*.jks
+*.keystore
+*.pem
+*.key
+password*
+*.apk
+build/
