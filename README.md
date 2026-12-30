@@ -15,3 +15,5 @@ A pixel-art maze game for Android, born from the background of Voltly's Pixel th
 Ogni Release ha un tag `vX.Y` uguale a `versionName`, un solo APK e note con le sezioni `## What's new in X.Y` e `## Novità della X.Y`: l'app mostra quella nella lingua in uso.
 
 Licenza: GPL-3.0.
+
+Per pubblicare: si mettono in `release/` l'APK firmato e le note, poi Actions, **Pubblica versione**, Run workflow.

@@ -7,4 +7,5 @@ firma/
 *.key
 password*
 *.apk
+!release/labirinto-voltly.apk
 build/

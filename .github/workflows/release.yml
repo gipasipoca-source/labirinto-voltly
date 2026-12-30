@@ -1,0 +1,32 @@
+name: Pubblica versione
+
+# Parte solo a mano: Actions, Pubblica versione, Run workflow. Prende l'APK già firmato in release/, ne controlla
+# firma e versione, e crea la Release da cui il gioco si aggiorna. Qui non c'è nessuna chiave di firma.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CERT: d391ce6bd82bcccca21c1db812fd741b644012ba4277f5f6ce7c4b4608c55379
+    steps:
+      - uses: actions/checkout@v6
+      - name: Controlla e pubblica
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK=release/labirinto-voltly.apk
+          V="$(grep -o 'versionName="[^"]*"' AndroidManifest.xml | cut -d'"' -f2)"
+          [[ "$V" =~ ^[0-9]+(\.[0-9]+)+$ ]] || { echo "::error::Versione non valida: $V"; exit 1; }
+          BT="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)"
+          "$BT/apksigner" verify --print-certs "$APK" | grep -q "$CERT" || { echo "::error::Firma diversa da quella del gioco."; exit 1; }
+          "$BT/aapt" dump badging "$APK" | grep -q "^package: name='it.valori.labirinto' .*versionName='$V'" || { echo "::error::L'APK non è la versione $V."; exit 1; }
+          grep -q "Novità della $V" release/note.md || { echo "::error::Le note non sono della versione $V."; exit 1; }
+          cp "$APK" "labirinto-voltly-$V.apk"
+          gh release create "v$V" "labirinto-voltly-$V.apk" --target "$GITHUB_SHA" --title "Labirinto Voltly $V" --notes-file release/note.md --latest
