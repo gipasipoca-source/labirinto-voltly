@@ -1,4 +1,4 @@
-# Labirinto Voltly
+# Sparkle Maze
 
 Gioco a labirinto in pixel art per Android, nato dallo sfondo del tema Pixel di [Voltly](https://github.com/gipasipoca-source/Voltly). Guidi una scintilla che mangia i puntini, carica la batteria e scappa dagli scarabei. Tredici mappe, italiano e inglese.
 

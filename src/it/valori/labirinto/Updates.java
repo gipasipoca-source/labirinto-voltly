@@ -76,7 +76,7 @@ final class Updates {
         nm.createNotificationChannel(new NotificationChannel(CHANNEL, it ? "Aggiornamenti" : "Updates", NotificationManager.IMPORTANCE_DEFAULT));
         Intent open = new Intent(c, MainActivity.class).putExtra(EXTRA, "upd").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         nm.notify(NOTE, new Notification.Builder(c, CHANNEL).setSmallIcon(R.drawable.ic_notifica).setColor(0xffffd23f)
-                .setContentTitle(it ? "Labirinto Voltly " + v + " è disponibile" : "Labirinto Voltly " + v + " is available")
+                .setContentTitle(it ? "Sparkle Maze " + v + " è disponibile" : "Sparkle Maze " + v + " is available")
                 .setContentText(it ? "Tocca per aggiornare il gioco." : "Tap to update the game.")
                 .setContentIntent(PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT))
                 .setAutoCancel(true).build());

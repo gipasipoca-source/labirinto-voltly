@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Labirinto Voltly</string>
+    <string name="app_name">Sparkle Maze</string>
     <color name="notte">#14122b</color>
     <style name="Gioco" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/notte</item>

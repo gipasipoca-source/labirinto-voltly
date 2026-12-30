@@ -28,5 +28,5 @@ jobs:
           "$BT/apksigner" verify --print-certs "$APK" | grep -q "$CERT" || { echo "::error::Firma diversa da quella del gioco."; exit 1; }
           "$BT/aapt" dump badging "$APK" | grep -q "^package: name='it.valori.labirinto' .*versionName='$V'" || { echo "::error::L'APK non è la versione $V."; exit 1; }
           grep -q "Novità della $V" release/note.md || { echo "::error::Le note non sono della versione $V."; exit 1; }
-          cp "$APK" "labirinto-voltly-$V.apk"
-          gh release create "v$V" "labirinto-voltly-$V.apk" --target "$GITHUB_SHA" --title "Labirinto Voltly $V" --notes-file release/note.md --latest
+          cp "$APK" "sparkle-maze-$V.apk"
+          gh release create "v$V" "sparkle-maze-$V.apk" --target "$GITHUB_SHA" --title "Sparkle Maze $V" --notes-file release/note.md --latest
