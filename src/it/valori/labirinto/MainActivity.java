@@ -2,11 +2,11 @@ package it.valori.labirinto;
 
 import android.app.Activity;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
 import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.MotionEvent;
@@ -27,12 +27,17 @@ public class MainActivity extends Activity {
     private WebView web;
     private UpdateFlow flow;
     private volatile boolean resumed;
+    /** Pagina da aprire dopo un tocco sulla notifica ("upd"), una volta sola. */
+    private volatile String opened;
 
     /** Quello che la pagina può chiedere all'app. Gli indirizzi li decide sempre l'app, mai la pagina. */
     private final class Bridge {
         @JavascriptInterface public String state(String lang) {
-            return flow.json(System.currentTimeMillis(), "it".equals(lang) ? "it" : "en", Installer.json());
+            return flow.json(System.currentTimeMillis(), "it".equals(lang) ? "it" : "en", Installer.json(), notifyState());
         }
+        @JavascriptInterface public String opened() { String o = opened; opened = null; return o == null ? "" : o; }
+        /** Tocco su "Notifiche": accende o spegne; se le blocca Android, chiede il permesso o apre le sue impostazioni. */
+        @JavascriptInterface public void notifications() { ui(new Runnable() { @Override public void run() { toggleNotifications(); } }); }
         /** I gesti li legge Android (vedi swipes): la pagina non deve contarli due volte. */
         @JavascriptInterface public boolean swipe() { return true; }
         @JavascriptInterface public void fps(final int n) { ui(new Runnable() { @Override public void run() { refreshRate(n); } }); }
@@ -42,7 +47,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String load() { return getSharedPreferences("gioco", MODE_PRIVATE).getString("mem", ""); }
         @JavascriptInterface public void save(String m) { if (m != null && m.length() < 20000) getSharedPreferences("gioco", MODE_PRIVATE).edit().putString("mem", m).apply(); }
         @JavascriptInterface public void check() { MainActivity.this.check(true); }
-        @JavascriptInterface public void setAuto(boolean on) { flow.setAuto(on); }
+        @JavascriptInterface public void setAuto(boolean on) { flow.setAuto(on); Updates.sync(MainActivity.this); }
         @JavascriptInterface public void later() { flow.later(flow.latest(), System.currentTimeMillis()); }
         @JavascriptInterface public void download() { Installer.start(MainActivity.this, flow.latest(), flow.apk(), flow.size()); }
         @JavascriptInterface public void cancel() { Installer.cancel(MainActivity.this); }
@@ -57,6 +62,46 @@ public class MainActivity extends Activity {
                 }
             } });
         }
+    }
+
+    private String notifyState() { return !Updates.wanted(this) ? "off" : Updates.allowed(this) ? "on" : "blocked"; }
+
+    private void setNotify(boolean on) {
+        Updates.prefs(this).edit().putBoolean("notify", on).apply();
+        Updates.sync(this);
+        refresh();
+    }
+
+    private void toggleNotifications() {
+        String s = notifyState();
+        if (s.equals("on")) { setNotify(false); return; }
+        setNotify(true);
+        if (Updates.allowed(this)) return;
+        if (Build.VERSION.SDK_INT >= 33 && (!Updates.prefs(this).getBoolean("asked", false) || shouldShowRequestPermissionRationale(PERMISSION))) { ask(); return; }
+        try {
+            startActivity(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName()));
+        } catch (RuntimeException e) {
+            // schermata non disponibile
+        }
+    }
+
+    private static final String PERMISSION = "android.permission.POST_NOTIFICATIONS";
+
+    /** Android 13 e successivi: senza questo permesso le notifiche non compaiono. */
+    private void ask() {
+        Updates.prefs(this).edit().putBoolean("asked", true).apply();
+        requestPermissions(new String[]{PERMISSION}, 1);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
+        super.onRequestPermissionsResult(code, names, results);
+        refresh();
+    }
+
+    @Override protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        opened = i.getStringExtra(Updates.EXTRA);
+        if (opened != null) web.evaluateJavascript("window.apri && window.apri()", null);
     }
 
     private void ui(Runnable r) { runOnUiThread(r); }
@@ -90,20 +135,11 @@ public class MainActivity extends Activity {
         }.start();
     }
 
-    private static final class Prefs implements UpdateFlow.KV {
-        private final SharedPreferences p;
-        Prefs(SharedPreferences p) { this.p = p; }
-        @Override public long getLong(String k, long d) { return p.getLong(k, d); }
-        @Override public String getString(String k, String d) { return p.getString(k, d); }
-        @Override public boolean getBoolean(String k, boolean d) { return p.getBoolean(k, d); }
-        @Override public void putLong(String k, long v) { p.edit().putLong(k, v).apply(); }
-        @Override public void putString(String k, String v) { p.edit().putString(k, v).apply(); }
-        @Override public void putBoolean(String k, boolean v) { p.edit().putBoolean(k, v).apply(); }
-    }
-
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        flow = new UpdateFlow(new Prefs(getSharedPreferences("updates", MODE_PRIVATE)), BuildConfig.VERSION_NAME);
+        flow = Updates.flow(this);
+        opened = getIntent().getStringExtra(Updates.EXTRA);
+        if (state != null) opened = null;
         Installer.cleanup(this);
         Installer.setListener(installs);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
@@ -149,11 +185,11 @@ public class MainActivity extends Activity {
         final float min = 7 * getResources().getDisplayMetrics().density;
         web.setOnTouchListener(new View.OnTouchListener() {
             private float x, y;
-            private int last;
+            private int last, gesture;
             @Override public boolean onTouch(View v, MotionEvent e) {
                 int act = e.getActionMasked();
                 if (act == MotionEvent.ACTION_DOWN) {
-                    x = e.getX(); y = e.getY(); last = -1;
+                    x = e.getX(); y = e.getY(); last = -1; gesture++;
                 } else if (act == MotionEvent.ACTION_MOVE) {
                     for (int i = 0; i < e.getHistorySize(); i++) point(e.getHistoricalX(i), e.getHistoricalY(i));
                     point(e.getX(), e.getY());
@@ -169,7 +205,7 @@ public class MainActivity extends Activity {
                 x = nx; y = ny;
                 if (dir == last) return;
                 last = dir;
-                web.evaluateJavascript("window.via && window.via(" + dir + ")", null);
+                web.evaluateJavascript("window.via && window.via(" + dir + "," + gesture + ")", null);
             }
         });
     }
@@ -221,6 +257,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() {
         resumed = false;
+        Updates.visible = false;
         web.evaluateJavascript("window.pausa && window.pausa()", null);
         web.onPause();
         super.onPause();
@@ -229,9 +266,14 @@ public class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
+        Updates.visible = true;
+        Updates.cancel(this);
+        Updates.sync(this);
         web.onResume();
         Installer.onResume(this);
         check(false);
+        refresh();
+        if (Build.VERSION.SDK_INT >= 33 && Updates.wanted(this) && !Updates.allowed(this) && !Updates.prefs(this).getBoolean("asked", false)) ask();
     }
 
     @Override protected void onDestroy() {

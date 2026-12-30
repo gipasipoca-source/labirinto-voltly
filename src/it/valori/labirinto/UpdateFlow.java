@@ -65,6 +65,15 @@ final class UpdateFlow {
         kv.putLong("postAt", now);
     }
 
+    /** Notifica dovuta: versione nuova, mai notificata prima e non rimandata nelle ultime 24 ore. */
+    synchronized boolean notifyDue(long now) {
+        String done = kv.getString("notifiedVer", "");
+        return available() && (done.isEmpty() || UpdateRules.isNewer(latest(), done))
+                && noticeDue(latest(), kv.getString("postVer", ""), kv.getLong("postAt", 0), now);
+    }
+
+    void notified(String version) { kv.putString("notifiedVer", version); }
+
     void setAuto(boolean on) { kv.putBoolean("auto", on); }
 
     String latest() { return kv.getString("latest", ""); }
@@ -83,14 +92,14 @@ final class UpdateFlow {
         return UpdateRules.isReleasePage(p) ? p : UpdateRules.RELEASES_PAGE;
     }
 
-    synchronized String json(long now, String lang, String download) {
+    synchronized String json(long now, String lang, String download, String notify) {
         boolean av = available();
         String status = error ? "error" : kv.getLong("checked", 0) == 0 ? "none" : av ? "available" : "uptodate";
         return "{\"version\":" + q(installed) + ",\"auto\":" + kv.getBoolean("auto", true) + ",\"checking\":" + checking
                 + ",\"status\":" + q(status) + ",\"why\":" + q(error ? why : "") + ",\"available\":" + av + ",\"latest\":" + q(latest())
                 + ",\"apk\":" + !apk().isEmpty() + ",\"notes\":" + q(av ? ReleaseNotes.forLanguage(kv.getString("notes", ""), lang) : "")
                 + ",\"notice\":" + (av && noticeDue(latest(), kv.getString("postVer", ""), kv.getLong("postAt", 0), now))
-                + ",\"dl\":" + download + "}";
+                + ",\"notify\":" + q(notify) + ",\"dl\":" + download + "}";
     }
 
     static String q(String s) {

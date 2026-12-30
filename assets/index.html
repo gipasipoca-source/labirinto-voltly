@@ -122,7 +122,7 @@ function spr(map, col){
 }
 
 // ---- memoria del telefono: record, suono, comandi
-let mem = {best: 0, snd: 2, run: null, recs: [0, 0, 0, 0, 0], map: 0, whole: false, lang: 'auto', ver: '', fps: 60};
+let mem = {best: 0, snd: 2, run: null, recs: [0, 0, 0, 0, 0], map: 0, whole: false, fp: false, lang: 'auto', ver: '', fps: 60};
 const app = window.app;
 let fresh = true;
 try { const m = app && app.load && app.load() || localStorage.getItem('labirinto-voltly');   // l'app tiene una copia sua, che resta anche se Android la chiude di colpo
@@ -264,6 +264,7 @@ function gen(m, rnd){
 }
 function fit(){
   const d = devicePixelRatio || 1, w = $('stage').clientWidth * d, h = $('stage').clientHeight * d, all = Math.min(w / (tc * T), h / (tr * T));
+  if (fp()){ const s = Math.max(1, Math.ceil(Math.sqrt(w * h / 110000))); K = 1; cv.width = Math.max(1, Math.floor(w / s)); cv.height = Math.max(1, Math.floor(h / s)); cv.style.width = cv.width * s / d + 'px'; cv.style.height = cv.height * s / d + 'px'; look(1); return; }
   // da vicino la vista segue la scintilla; «mappa intera» rimpicciolisce tutto perché ci stia
   let k = Math.max(1, Math.floor(mem.whole ? all : Math.max(all, Math.min(3 * d, w / (13 * T))))), f = 1;
   if (d >= 2 && k >= 6){ if (k % 2) k--; f = 2; }           // schermi fitti: un quarto dei pixel da disegnare, stessa nitidezza
@@ -274,6 +275,7 @@ function fit(){
 function look(a){                                          // sposta la vista verso la scintilla, senza uscire dalla mappa
   const go = (p, view, size) => Math.max(0, Math.min(size - view, p / U + 4 - view / 2)), x = go(hero.x, cv.width / K, tc * T), y = go(hero.y, cv.height / K, tr * T);
   cam.x += (x - cam.x) * a; cam.y += (y - cam.y) * a;
+  const q = face * Math.PI / 2 - ang; ang += Math.atan2(Math.sin(q), Math.cos(q)) * Math.min(1, a * 1.5);
 }
 function build(){
   rnd = seed(0x5EED51 + (level - 1) * 7919 + map * 104729); ({tc, tr} = MAPS[map]); wall = gen(map, rnd);
@@ -292,6 +294,7 @@ function build(){
 }
 function place(){
   Object.assign(hero, {x: hero.hx * TU, y: hero.hy * TU, ox: 0, oy: 0, dx: 0, dy: 0, acc: 0}); want = null; power = 0; chain = 0; time = 0; parts = [];
+  face = [3, 0, 2, 1].find(i => open(hero.hx + DIRS[i][0], hero.hy + DIRS[i][1])); ang = face * Math.PI / 2;
   foes.forEach((e, i) => Object.assign(e, {x: e.hx * TU, y: e.hy * TU, dx: 0, dy: 0, acc: 0, wait: .6 + i * Math.max(1, 3 - level * .3), scared: false, eyes: false}));
 }
 
@@ -386,6 +389,7 @@ function step(dt){
   if (mode !== 'play' && mode !== 'demo') return;
   if (want && mode === 'play' && (hero.dx || hero.dy) && want[0] === -hero.dx && want[1] === -hero.dy) [hero.dx, hero.dy] = want;
   move(hero, (mode === 'demo' ? 30 : 59 + up) * dt, heroTurn, eat);
+  if (hero.dx || hero.dy) face = hero.dx ? 1 - hero.dx : 2 - hero.dy;
   if (mode !== 'play' && mode !== 'demo') return;
   for (const e of foes){
     if (e.wait > 0){ e.wait -= dt; continue; }
@@ -493,7 +497,103 @@ function glow(e, col, r){                                // alone preparato una 
   if (!c){ c = halos[id] = document.createElement('canvas'); c.width = c.height = 2 * r * K; const q = c.getContext('2d'), a = q.createRadialGradient(r * K, r * K, 0, r * K, r * K, r * K); a.addColorStop(0, col); a.addColorStop(1, 'transparent'); q.fillStyle = a; q.fillRect(0, 0, c.width, c.height); }
   g.drawImage(c, Math.round(((e.x + (e.ox || 0)) / U + 4 - r) * K), Math.round(((e.y + (e.oy || 0)) / U + 4 - r) * K));
 }
+// ---- prima persona: il labirinto visto dagli occhi della scintilla, disegnato riga per riga in un'immagine piccola e poi ingrandita
+const fp = () => mem.fp && mode !== 'demo', EYE = .52, TX = 32;
+let face = 3, ang = 0, eye3 = null, img = null, buf = null, zb = null;
+const bits = c => new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer);
+const SKY = [['#0b0a2a', '#2a2670'], ['#03110f', '#0e4a3a'], ['#140c2c', '#6a3050'], ['#0a0614', '#2c1a48'], ['#14060c', '#5a1c2c'], ['#04040c', '#1c1440'], ['#041a2c', '#0f5a80'], ['#08180c', '#2a5a30'], ['#180806', '#7a2410'], ['#0c0a24', '#7a5228'], ['#061230', '#1f6a80'], ['#0a0418', '#5a1058'], ['#080a10', '#2c3646']];
+// una parete per mappa (due varianti affiancate), con gli stessi colori della mappa vista dall'alto
+function walls(m){
+  const c = document.createElement('canvas'); c.width = 2 * TX; c.height = TX; const s = c.getContext('2d'), rnd = seed(501 + m), R = n => Math.floor(rnd() * n), pick = a => a[R(a.length)];
+  const p = (x, y, w, h, col) => { s.fillStyle = col; s.fillRect(x, y, w, h); }, {hi, lo} = MAPS[m];
+  const frame = (a, b, d) => { p(0, 0, 64, 32, a); for (const x of [0, 32]){ p(x, 1, 32, 2, b); p(x, 29, 32, 2, b); if (d) p(x, 0, 1, 32, d); } };
+  const bricks = (a, b, l) => { p(0, 0, 64, 32, b); for (let j = 0; j < 4; j++) for (let i = -1; i < 4; i++){ const x = i * 16 + (j & 1) * 8, y = j * 8; p(x + 1, y + 1, 15, 7, a); p(x + 1, y + 1, 15, 1, l); } };
+  const rock = (a, b, d) => { p(0, 0, 64, 32, a); for (let i = 0; i < 60; i++){ const x = R(62), y = R(30), w = 3 + R(7), h = 2 + R(4); p(x, y + h, w, 1, d); p(x, y, w, h, rnd() < .5 ? a : b); } };
+  [() => { frame(lo, hi, '#1c1950'); for (const x of [6, 38]){ p(x, 8, 20, 16, hi); p(x + 2, 10, 16, 12, lo); } p(14, 14, 4, 4, C.y); p(46, 14, 4, 4, C.c); },
+   () => { frame(lo, hi, '#0a3a2e'); for (let i = 0; i < 9; i++){ const x = 3 + i * 7, y = 6 + R(8); p(x, y, 1, 24 - y, hi); p(x, 23, 5, 1, hi); p(x - 1, y - 1, 3, 3, C.y); } },
+   () => { frame(lo, hi, '#251634'); for (let y = 6; y < 27; y += 7) for (let x = 3; x < 62; x += 8) p(x, y, 4, 4, rnd() < .5 ? '#ffd98a' : '#5a4070'); },
+   () => { rock('#3a2560', '#5a3a8c', '#24143e'); for (const x of [8, 24, 47]){ const y = 8 + R(12); p(x, y, 4, 7, C.c); p(x, y, 2, 3, '#f6f3ff'); p(x + 1, y - 2, 2, 2, C.c); } p(0, 0, 64, 2, hi); },
+   () => { bricks('#a8424e', '#3a1420', hi); p(0, 0, 64, 2, '#ffb0a0'); },
+   () => { rock('#66647e', '#807e9a', '#3e3c54'); for (let i = 0; i < 7; i++){ const x = R(56), y = 3 + R(22); p(x, y, 6, 4, '#3e3c54'); p(x, y + 4, 6, 1, '#b8b5d0'); } },
+   () => { rock('#c2456a', '#e0607f', '#7a2448'); for (let i = 0; i < 26; i++) p(R(63), R(31), 2, 1, '#ffe0b0'); for (const x of [5, 19, 40, 55]){ const c = pick(['#2fc58a', '#ffb347']); for (let y = 14; y < 32; y++) p(x + (y >> 2 & 1), y, 2, 1, c); } },
+   () => { p(0, 0, 64, 32, '#1a5a26'); for (let i = 0; i < 190; i++){ const x = R(62), y = R(31); p(x, y, 3, 2, pick(['#247030', '#3a9a40', '#17501f', '#4fb84a'])); } for (const [x, c] of [[9, '#ff5fa8'], [28, '#ffe06a'], [51, '#ff9a3d']]){ const y = 6 + R(18); p(x + 1, y, 2, 4, c); p(x, y + 1, 4, 2, c); p(x + 1, y + 1, 2, 2, '#fff'); } p(0, 0, 64, 1, '#7fe06a'); },
+   () => { rock('#5a3228', '#754434', '#2a1410'); for (let k = 0; k < 4; k++){ let x = 6 + k * 16; for (let y = 0; y < 32; y++){ p(x, y, 2, 1, y > 16 ? '#ffb02e' : '#e8431a'); x += R(3) - 1; } } p(0, 30, 64, 2, '#ff7a1f'); },
+   () => { bricks('#d8aa55', '#94682c', '#f4d488'); const G = ['010111010', '111101111', '110011110', '101010101']; for (const x of [4, 20, 36, 52]) [...pick(G)].forEach((v, j) => { if (+v) p(x + j % 3 * 2, 10 + (j / 3 | 0) * 2, 2, 2, '#7a4c1c'); }); },
+   () => { bricks('#7dbbe0', '#3f7cac', '#d8f2ff'); p(0, 0, 64, 4, '#fff'); for (let x = 0; x < 64; x += 4) p(x, 4, 2, 1 + R(5), '#fff'); },
+   () => { frame('#160c2a', '#ff4fb0', '#5a1650'); for (const x of [5, 37]){ const c = pick(['#1fd0ff', '#5cff9a', '#ffe04a']); p(x, 7, 22, 9, c); p(x + 1, 8, 20, 7, '#120a22'); p(x + 3, 11, 5 + R(12), 2, c); for (let i = 0; i < 5; i++) p(x + i * 5, 21, 3, 4, pick(['#33285a', '#ffd98a', '#1fd0ff'])); } },
+   () => { frame('#56627c', '#aab6cc', '#2a303c'); for (let x = 0; x < 64; x += 4) p(x, 25, 2, 3, '#ff7a2f'); for (const x of [9, 41]){ p(x, 7, 14, 14, '#1a1f28'); p(x + 2, 9, 10, 10, '#2a6fd0'); p(x + 6, 10, 2, 4, '#bfe8ff'); p(x + 4, 13, 3, 2, '#bfe8ff'); p(x + 5, 15, 2, 3, '#bfe8ff'); } }][m]();
+  return bits(c);
+}
+function prep(){                                           // cielo, pareti, pavimento e mappa piccola, una volta per livello
+  const sky = document.createElement('canvas'); sky.width = 512; sky.height = 128; const s = sky.getContext('2d'), r = seed(900 + map), a = s.createLinearGradient(0, 0, 0, 128); a.addColorStop(0, SKY[map][0]); a.addColorStop(1, SKY[map][1]); s.fillStyle = a; s.fillRect(0, 0, 512, 128);
+  for (let i = 0; i < 230; i++){ s.globalAlpha = .3 + r() * .7; s.fillStyle = ['#f6f3ff', '#aaa6e4', MAPS[map].hi || C.c][i % 3]; s.fillRect(r() * 512 | 0, r() * 116 | 0, r() < .15 ? 2 : 1, 1); }
+  const mini = document.createElement('canvas'); mini.width = tc; mini.height = tr; const f = document.createElement('canvas'); f.width = f.height = 1; const q = f.getContext('2d'); q.fillStyle = SKY[map][1]; q.fillRect(0, 0, 1, 1);
+  const floor = bits(stat);                                // piastrelle appena alternate: fanno sentire il movimento
+  for (let y = 0; y < tr * T; y++) for (let x = 0; x < tc * T; x++){ const i = y * tc * T + x, c = floor[i], n = (x >> 3) + (y >> 3) & 1 ? 26 : 12, e = v => Math.min(255, v + n); floor[i] = (0xff000000 | e(c >> 16 & 255) << 16 | e(c >> 8 & 255) << 8 | e(c & 255)) >>> 0; }
+  eye3 = {stat, sky: bits(sky), wall: walls(map), floor, fog: bits(f)[0], mini, left: -1};
+}
+const sees = new Map();
+function pix(map, col, pupil){ const c = spr(map, col), id = c; let v = sees.get(id); if (!v){ v = bits(c); if (pupil){ const k = 0xff2b1214; for (const x of [3, 8]) for (const y of [5, 6]) v[y * 12 + x] = k; } sees.set(id, v); } return v; }
+const dim = (c, s) => ((((c & 0xff00ff) * s) >>> 8 & 0xff00ff) | (((c >>> 8 & 255) * s) & 0xff00)) >>> 0;
+const lit = z => Math.max(26, Math.min(256, 290 - z * 21)) | 0;
+function draw3(){
+  const W = cv.width, H = cv.height; if (!img || img.width !== W || img.height !== H){ img = g.createImageData(W, H); buf = new Uint32Array(img.data.buffer); zb = new Float32Array(W); }
+  if (!eye3 || eye3.stat !== stat) prep();
+  const jolt = shake > 0 && !calm.matches ? (Math.random() - .5) * shake * 40 : 0, F = Math.max(W / 1.8, H / 2.7), HZ = Math.round(H * .44 + jolt), dx = Math.cos(ang), dy = Math.sin(ang), FW = tc * T, FH = tr * T, {sky, wall: tex, floor, fog} = eye3;
+  let px = ((hero.x + hero.ox) / U + 4) / T, py = ((hero.y + hero.oy) / U + 4) / T, pull = .3;     // l'occhio sta un po' indietro, senza entrare nei muri
+  while (pull > 0 && !open(Math.floor(px - dx * (pull + .08)), Math.floor(py - dy * (pull + .08)))) pull -= .04;
+  px -= dx * Math.max(0, pull); py -= dy * Math.max(0, pull);
+  const turn = ang / 6.28318 * 512;
+  for (let x = 0; x < W; x++){ const u = Math.floor(turn + Math.atan((x - W / 2) / F) / 6.28318 * 512) & 511; for (let y = 0, i = x; y < HZ && y < H; y++, i += W) buf[i] = sky[Math.min(127, y * 128 / HZ | 0) * 512 + u]; }
+  for (let y = Math.max(0, HZ); y < H; y++){
+    const z = EYE * F / (y - HZ + .5), s = lit(z), add = dim(fog, 256 - s), k = z / F * T; let i = y * W, a = (px + z * dx) * T + dy * k * W / 2, b = (py + z * dy) * T - dx * k * W / 2; const da = -dy * k, db = dx * k;
+    if (z > 24){ buf.fill((fog | 0xff000000) >>> 0, i, i + W); continue; }
+    a += FW * 4;
+    for (let x = 0; x < W; x++, a += da, b += db) buf[i++] = b < 0 || b >= FH ? 0xff000000 : dim(floor[(b | 0) * FW + (a | 0) % FW], s) + add | 0xff000000;
+  }
+  for (let x = 0; x < W; x++){
+    const c = (x + .5 - W / 2) / F, rx = dx - dy * c, ry = dy + dx * c; let X = Math.floor(px), Y = Math.floor(py), side = 0; const ax = Math.abs(1 / rx), ay = Math.abs(1 / ry), sx = rx < 0 ? -1 : 1, sy = ry < 0 ? -1 : 1;
+    let tx = (rx < 0 ? px - X : X + 1 - px) * ax, ty = (ry < 0 ? py - Y : Y + 1 - py) * ay, n = 0;
+    while (n++ < 70){ if (tx < ty){ tx += ax; X += sx; side = 0; } else { ty += ay; Y += sy; side = 1; } if (!open(X, Y)) break; }
+    const z = Math.max(.04, side ? ty - ay : tx - ax), h = F / z, top = HZ - (1 - EYE) * h, at = side ? px + z * rx : py + z * ry, u = Math.floor((at - Math.floor(at)) * TX) + (h01(wrap(X) * 7 + Y * 31) < .5 ? TX : 0), s = lit(z), l = side ? s : s * .74 | 0, add = dim(fog, 256 - s);
+    zb[x] = z; const y0 = Math.max(0, Math.ceil(top)), y1 = Math.min(H, Math.ceil(top + h)), q = TX / h; let v = (y0 - top) * q;
+    for (let y = y0, i = y0 * W + x; y < y1; y++, i += W, v += q) buf[i] = dim(tex[(v > 31 ? 31 : v | 0) * 64 + u], l) + add | 0xff000000;
+  }
+  // puntini, fulmini, pile e scarabei: figure piatte sempre rivolte a chi guarda, dalle più lontane
+  const list = [], see = (x, y, p, size, lift, ghost) => { let a = x - px; a -= Math.round(a / tc) * tc; const b = y - py, z = a * dx + b * dy; if (z < .12 || z > 15) return; const side = (b * dx - a * dy) / z * F; if (Math.abs(side) < W / 2 + F / z) list.push([z, side, p, size, lift, ghost]); };
+  const dot = pix(DOT), bolt = pix(BOLT); for (let y = Math.max(0, py - 15 | 0); y < Math.min(tr, py + 16); y++) for (let x = 0; x < tc; x++){ const v = dots[y][x]; if (v) see(x + .5, y + .5, v === 1 ? dot : bolt, v === 1 ? .4 : .62, v === 1 ? .12 : .14 + .05 * tg(2)); }
+  const mid = e => [(e.x / U + 4) / T, (e.y / U + 4) / T];
+  if (bonus && (bonus.t > 2.5 || !tg(4))) see(...mid(bonus), pix(CELL), .6, .1 + .05 * tg(1.5));
+  if (mode !== 'clear') for (const e of foes) see(...mid(e), e.eyes ? pix(EYES, 'v', true) : pix(FOE[tg(3)], e.scared ? power < 2 && tg(3) ? PALE : SCARED : FOEC[e.kind], true), .86, 0, e.wait > 0);
+  list.sort((a, b) => b[0] - a[0]);
+  for (const [z, side, p, size, lift, ghost] of list){
+    const h = F / z * size, X = W / 2 + side - h / 2, Y = HZ + (EYE - lift) * F / z - h, s = Math.max(90, lit(z)), q = 12 / h, x0 = Math.max(0, Math.ceil(X)), x1 = Math.min(W, Math.ceil(X + h)), y0 = Math.max(0, Math.ceil(Y)), y1 = Math.min(H, Math.ceil(Y + h));
+    for (let x = x0; x < x1; x++){ if (zb[x] < z) continue; const u = Math.min(11, (x - X) * q | 0); for (let y = y0; y < y1; y++){ const c = p[Math.min(11, (y - Y) * q | 0) * 12 + u]; if (c >>> 24 && !(ghost && x + y & 1)) buf[y * W + x] = dim(c, s) | 0xff000000; } }
+  }
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.putImageData(img, 0, 0); g.imageSmoothingEnabled = false;
+  const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  if (flash > 0 && !calm.matches) r(0, 0, W, H, 'rgba(255,240,168,.3)');
+  if (mode === 'dying'){ r(0, 0, W, H, `rgba(150,10,40,${Math.min(.8, (1.4 - hold) * .7)})`); } else if (mode === 'clear' && tg(3)) r(0, 0, W, H, 'rgba(61,220,87,.25)');
+  if (power > 0 && (power > 2 || tg(3))){ r(0, 0, W, 3, C.y); r(0, H - 3, W, 3, C.y); r(0, 0, 3, H, C.y); r(W - 3, 0, 3, H, C.y); }
+  // frecce: gialla = svolta prenotata, azzurre = strade aperte quando si è fermi; ai lati e in basso i colori degli scarabei vicini fuori dalla vista
+  const arrow = (x, y, d, c) => { for (const [o, k] of [[1, '#000'], [0, c]]) for (let i = 0; i < 7; i++) r(x + d * i + o, y - 7 + i + o, 3, 15 - 2 * i, k); };
+  if (mode === 'play' || mode === 'ready'){
+    const t = tile(hero), still = !hero.dx && !hero.dy, side = k => DIRS[(face + k) % 4];
+    for (const [k, x, d] of [[1, W - 16, 1], [3, 14, -1]]) if (!still && want === side(k)) arrow(x, H * .62, d, C.y); else if (still && open(t[0] + side(k)[0], t[1] + side(k)[1])) arrow(x, H * .62, d, C.c);
+    for (const e of foes){ if (e.eyes || e.wait > 0 || dist(e.x, e.y, hero.x, hero.y) > 7 * TU) continue; const [x, y] = mid(e), a = x - px, b = y - py, z = a * dx + b * dy, q = b * dx - a * dy, c = e.scared ? SCARED[0] : FOEC[e.kind][0]; if (z > 0 && Math.abs(q / z * F) < W / 2) continue;
+      if (z < 0 && Math.abs(q) < -z){ r(W / 2 + q * 8 - 13, H - 11, 26, 7, '#000'); r(W / 2 + q * 8 - 12, H - 10, 24, 5, c); } else { const X = q > 0 ? W - 11 : 4; r(X, H * .45 - 13, 7, 26, '#000'); r(X + 1, H * .45 - 12, 5, 24, c); } }
+  }
+  // mappa piccola: chiare le strade ancora da mangiare
+  const n = Math.max(2, Math.min(3, W * .36 / tc | 0)), MX = W - tc * n - 6, MY = 6;
+  if (eye3.left !== left){ eye3.left = left; const s = eye3.mini.getContext('2d'); for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++){ s.fillStyle = wall[y][x] ? '#5a54b8' : dots[y][x] === 2 ? C.y : dots[y][x] ? '#1c6f8c' : '#0b0a1f'; s.fillRect(x, y, 1, 1); } }
+  r(MX - 2, MY - 2, tc * n + 4, tr * n + 4, C.k); g.globalAlpha = .88; g.drawImage(eye3.mini, MX, MY, tc * n, tr * n); g.globalAlpha = 1;
+  const pin = (e, c) => { const [x, y] = mid(e); r(MX + x * n - 2, MY + y * n - 2, 4, 4, '#000'); r(MX + x * n - 1.5, MY + y * n - 1.5, 3, 3, c); };
+  if (bonus) pin(bonus, C.g); for (const e of foes) if (!e.eyes) pin(e, e.scared ? SCARED[0] : FOEC[e.kind][0]);
+  pin(hero, C.w); { const [x, y] = mid(hero), v = DIRS[face]; r(MX + x * n - 1 + v[0] * 4, MY + y * n - 1 + v[1] * 4, 2, 2, C.y); }
+  g.font = '16px VoltlyPixel,monospace'; g.textAlign = 'center'; for (const p of pops){ const y = H * .36 - (.9 - p.t) * 24; g.fillStyle = '#000'; g.fillText(p.s, W / 2 + 1, y + 1); g.fillStyle = C.w; g.fillText(p.s, W / 2, y); }
+}
 function draw(){
+  if (fp()) return draw3();
   const jolt = shake > 0 && !calm.matches ? shake * 8 : 0, ox = Math.round((cam.x + (Math.random() - .5) * jolt) * K), oy = Math.round((cam.y + (Math.random() - .5) * jolt) * K), vw = cv.width / K, vh = cv.height / K;
   g.setTransform(1, 0, 0, 1, -ox, -oy); g.imageSmoothingEnabled = false;
   g.globalAlpha = 1; g.fillStyle = MAPS[map].bg; g.fillRect(ox, oy, cv.width, cv.height);
@@ -543,9 +643,9 @@ function say(s){ note = s; hud(); }              // gli avvisi stanno in alto, m
 function ready(){ mode = 'ready'; hold = 1; say(L('Pronti!', 'Ready!')); }
 const SND = () => [L('Suoni: no', 'Sound: off'), L('Suoni: solo effetti', 'Sound: effects only'), L('Suoni e musica', 'Sound and music')];
 const mapName = i => (MAPS[i] || MAPS[0])[lang], back0 = () => [L('Indietro', 'Back'), goBack, 1];
-const HOW = () => [L('Scorri il dito per guidare la scintilla', 'Swipe to steer the spark'), L('Mangia i puntini e carica la batteria al 100%', 'Eat the dots and charge the battery to 100%'), L('Scappa dagli scarabei', 'Run away from the beetles'), L('Col fulmine li mangi tu, per qualche secondo', 'With a bolt you can eat them for a few seconds'), L('Le pile che compaiono valgono punti extra', 'The batteries that appear are worth extra points')];
+const HOW = () => [mem.fp ? L('Scorri: su avanti, a destra o a sinistra giri, giù torni indietro', 'Swipe: up goes ahead, left or right turns, down turns back') : L('Scorri il dito per guidare la scintilla', 'Swipe to steer the spark'), L('Mangia i puntini e carica la batteria al 100%', 'Eat the dots and charge the battery to 100%'), L('Scappa dagli scarabei', 'Run away from the beetles'), L('Col fulmine li mangi tu, per qualche secondo', 'With a bolt you can eat them for a few seconds'), L('Le pile che compaiono valgono punti extra', 'The batteries that appear are worth extra points')];
 // novità di questa versione, mostrate una volta dopo l'aggiornamento
-const NEWS = () => L('\u2022 Nuovo tasto Esci nel menu principale.', '\u2022 New Exit button in the main menu.');
+const NEWS = () => L('\u2022 Nuova vista in prima persona: Opzioni, Vista. Scorri su per andare avanti, a destra o a sinistra per girare, giù per tornare indietro.\n\u2022 Una notifica ti avvisa quando esce una nuova versione, anche a gioco chiuso. Si spegne in Opzioni, Aggiornamenti.', '\u2022 New first-person view: Options, View. Swipe up to go ahead, left or right to turn, down to turn back.\n\u2022 A notification tells you when a new version is out, even with the game closed. Turn it off in Options, Updates.');
 // ---- aggiornamenti: solo nell'app Android, che fa la richiesta a GitHub, lo scaricamento e i controlli
 function upd(){ try { return JSON.parse(app.state(lang)); } catch (x) { return null; } }
 const DLERR = {network: ['Connessione assente o interrotta.', 'No connection, or it was interrupted.'], space: ['Spazio insufficiente sul telefono.', 'Not enough space on the phone.'], rate: ['GitHub ha ricevuto troppe richieste. Riprova più tardi.', 'GitHub got too many requests. Try again later.'], missing: ['In questa versione non c\'è un file da scaricare.', 'This version has no file to download.'],
@@ -561,7 +661,8 @@ function updView(notice){
   const st = u.checking ? L('Controllo in corso...', 'Checking...') : u.status === 'error' ? L('Impossibile controllare gli aggiornamenti', 'Could not check for updates') + (u.why ? ' (' + u.why + ')' : '') + '.' : u.available ? L('Disponibile la versione ', 'Version available: ') + u.latest + (u.notes ? '\n\n' + u.notes : '') : u.status === 'none' ? '' : L('Il gioco è aggiornato.', 'The game is up to date.');
   return {ttl, txt: L('Versione installata: ', 'Installed version: ') + u.version + (st ? '\n' + st : ''), long: u.available && !!u.notes, items: [u.available && (u.apk ? get : web),
     !u.checking && [L('Cerca aggiornamenti', 'Check for updates'), () => { app.check(); show('upd'); }],
-    [L('Controllo automatico: ', 'Automatic check: ') + (u.auto ? L('sì', 'on') : L('no', 'off')), () => { app.setAuto(!u.auto); show('upd', sel); }], [L('Indietro', 'Back'), goBack, !u.available]]};
+    [L('Controllo automatico: ', 'Automatic check: ') + (u.auto ? L('sì', 'on') : L('no', 'off')), () => { app.setAuto(!u.auto); show('upd', sel); }], u.notify && [L('Notifiche: ', 'Notifications: ') + ({on: L('sì', 'on'), off: L('no', 'off')}[u.notify] || L('bloccate', 'blocked')), () => { app.notifications(); }],
+    [L('Indietro', 'Back'), goBack, !u.available]]};
 }
 // l'app chiama questa quando cambia qualcosa; l'avviso esce solo nel menu principale, mai durante una partita
 window.aggiorna = () => {
@@ -569,6 +670,8 @@ window.aggiorna = () => {
   if (view === 'upd' || view === 'notice') return show(view);
   if (view === 'menu') show('menu');
 };
+// tocco sulla notifica: apre gli aggiornamenti; una partita in corso va in pausa
+window.apri = () => { let v = ''; try { v = app.opened(); } catch (x) {} if (v !== 'upd') return; pause(); show('upd'); };
 const VIEWS = {
   menu: () => { const u = app && upd(); return {items: [
     mem.run && [L('Continua', 'Continue'), resume, 1, mapName(mem.run.map) + L(', livello ', ', level ') + mem.run.level], [mem.run ? L('Nuova partita', 'New game') : L('Gioca', 'Play'), () => show('maps'), !mem.run],
@@ -580,7 +683,7 @@ const VIEWS = {
   how: () => ({ttl: L('Come si gioca', 'How to play'), how: true, items: [back0()]}),
   opt: () => ({ttl: L('Opzioni', 'Options'), items: [
     [SND()[mem.snd], () => { mem.snd = (mem.snd + 2) % 3; save(); show('opt', sel); }],
-    [mem.whole ? L('Vista: mappa intera', 'View: whole map') : L('Vista: da vicino', 'View: close up'), () => { mem.whole = !mem.whole; save(); fit(); show('opt', sel); }],
+    [mem.fp ? L('Vista: prima persona', 'View: first person') : mem.whole ? L('Vista: mappa intera', 'View: whole map') : L('Vista: da vicino', 'View: close up'), () => { if (mem.fp) mem.fp = mem.whole = false; else if (mem.whole) mem.fp = true; else mem.whole = true; save(); speak(); fit(); show('opt', sel); }],
     [L('Fluidità: ', 'Frame rate: ') + mem.fps + ' fps', () => { mem.fps = {30: 60, 60: 120}[mem.fps] || 30; save(); pace(); show('opt', sel); }, 0, mem.fps === 120 ? hz() : ''],
     [mem.lang === 'auto' ? L('Lingua: automatica', 'Language: automatic') : L('Lingua: italiano', 'Language: English'), () => { mem.lang = {auto: 'it', it: 'en', en: 'auto'}[mem.lang] || 'auto'; save(); speak(); show('opt', sel); }],
     app && [L('Aggiornamenti', 'Updates'), () => show('upd')], back0()]}),
@@ -631,17 +734,20 @@ window.indietro = () => {                               // tasto Indietro dell'a
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
 
 // ---- comandi: dito ovunque, tastiera
-const steer = i => { want = DIRS[i]; };
+// in prima persona i gesti valgono rispetto a dove si guarda: su avanti, destra e sinistra girano, giù torna indietro
+// e ogni passata del dito vale una volta sola: un gesto un po' curvo non deve far girare due volte
+let gest = {};
+const steer = (i, n) => { if (fp()){ const t = performance.now(), again = n !== undefined && n === gest.n && (i === gest.i || t - gest.t < 350); if (again){ if (i !== gest.i) gest.t = t; return; } gest = {n, i, t}; i = (face + [1, 2, 3, 0][i]) % 4; if (!hero.dx && !hero.dy) face = i; } want = DIRS[i]; };
 const axis = (x, y) => Math.abs(x) > Math.abs(y) ? (x > 0 ? 0 : 2) : (y > 0 ? 1 : 3);
 // nell'app il gesto lo legge Android (window.via), senza l'attesa che il browser aggiunge all'inizio di ogni tocco; nella pagina lo legge questo codice
 let from = null; const native = (() => { try { return !!app.swipe(); } catch (x) { return false; } })();
-window.via = i => { if ($('ov').hidden) steer(i); };
-addEventListener('pointerdown', e => { if (!native && $('ov').hidden && !e.target.closest('button')) from = {x: e.clientX, y: e.clientY, id: e.pointerId}; });
+let touch = 0; window.via = (i, n) => { if ($('ov').hidden) steer(i, n); };
+addEventListener('pointerdown', e => { if (!native && $('ov').hidden && !e.target.closest('button') && ++touch) from = {x: e.clientX, y: e.clientY, id: e.pointerId}; });
 addEventListener('pointermove', e => {
   if (!from || e.pointerId !== from.id) return;
   for (const q of e.getCoalescedEvents && e.getCoalescedEvents().length ? e.getCoalescedEvents() : [e]){
     const x = q.clientX - from.x, y = q.clientY - from.y, a = Math.max(Math.abs(x), Math.abs(y)), b = Math.min(Math.abs(x), Math.abs(y));
-    if (a >= 7 && (a > b * 1.3 || a >= 16)){ steer(axis(x, y)); from.x = q.clientX; from.y = q.clientY; }
+    if (a >= 7 && (a > b * 1.3 || a >= 16)){ steer(axis(x, y), 'p' + touch); from.x = q.clientX; from.y = q.clientY; }
   }
 });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { from = null; });
@@ -677,7 +783,7 @@ function frame(t){
   if (t > seen && t - seen < 100) rate += (1000 / (t - seen) - rate) * .04; seen = t;
   const gap = 1000 / mem.fps; if (t < next - Math.min(3, gap / 3)) return; next = t - next > 100 ? t + gap : next + gap;
   const dt = Math.min(.07, (t - last) / 1000 || 0); last = t;
-  if (mode !== 'pause' && mode !== 'over' && !(mode === 'demo' && calm.matches)) for (let n = Math.ceil(dt * 119), k = n; k-- > 0;) step(dt / n);
+  if (mode !== 'pause' && mode !== 'over' && !(mode === 'demo' && calm.matches)) for (let n = Math.ceil(dt * 119), k = n; k-- > 0;) step(dt / n * (mode === 'play' && fp() ? .7 : 1));   // in prima persona tutto va un po' più piano
   music(dt); look(calm.matches ? 1 : 1 - Math.exp(-9 * dt)); draw(); if (!$('ov').hidden) badge();
 }
 function boot(d){
@@ -685,7 +791,7 @@ function boot(d){
   if (d && d.level > 0 && d.lives > 0){ map = MAPS[d.map] ? d.map : 0; level = d.level | 0; score = d.score | 0; lives = d.lives | 0; extra = !!d.extra; old = mem.recs[map] || 0; mode = 'ready'; build(); pause(); }
   else { build(); show('menu'); }
   const size = new ResizeObserver(() => { fit(); }); size.observe($('stage'));
-  pace(); requestAnimationFrame(frame);
+  pace(); window.apri(); requestAnimationFrame(frame);
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => mode === 'demo' || mode === 'over' ? {} : {map, level, score, lives, extra});
