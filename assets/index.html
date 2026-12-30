@@ -545,7 +545,7 @@ const SND = () => [L('Suoni: no', 'Sound: off'), L('Suoni: solo effetti', 'Sound
 const mapName = i => (MAPS[i] || MAPS[0])[lang], back0 = () => [L('Indietro', 'Back'), goBack, 1];
 const HOW = () => [L('Scorri il dito per guidare la scintilla', 'Swipe to steer the spark'), L('Mangia i puntini e carica la batteria al 100%', 'Eat the dots and charge the battery to 100%'), L('Scappa dagli scarabei', 'Run away from the beetles'), L('Col fulmine li mangi tu, per qualche secondo', 'With a bolt you can eat them for a few seconds'), L('Le pile che compaiono valgono punti extra', 'The batteries that appear are worth extra points')];
 // novità di questa versione, mostrate una volta dopo l'aggiornamento
-const NEWS = () => L('\u2022 Otto mappe nuove: Spazio, Abissi, Amazzonia, Vulcano, Egitto, Polo Nord, Neon e Centrale.\n\u2022 Comandi più pronti e scintilla più veloce.\n\u2022 Musica e suoni diversi per ogni mappa.\n\u2022 Nelle opzioni scegli 30, 60 o 120 fps.\n\u2022 Il gioco si aggiorna da solo: cerca le nuove versioni e le installa da qui.\n\u2022 Italiano e inglese, secondo la lingua del telefono.', '\u2022 Eight new maps: Space, Deep sea, Amazon, Volcano, Egypt, Arctic, Neon and Power.\n\u2022 Quicker controls and a faster spark.\n\u2022 Different music and sounds on every map.\n\u2022 Pick 30, 60 or 120 fps in the options.\n\u2022 The game updates itself: it finds new versions and installs them from here.\n\u2022 Italian and English, following your phone language.');
+const NEWS = () => L('\u2022 Nuovo tasto Esci nel menu principale.', '\u2022 New Exit button in the main menu.');
 // ---- aggiornamenti: solo nell'app Android, che fa la richiesta a GitHub, lo scaricamento e i controlli
 function upd(){ try { return JSON.parse(app.state(lang)); } catch (x) { return null; } }
 const DLERR = {network: ['Connessione assente o interrotta.', 'No connection, or it was interrupted.'], space: ['Spazio insufficiente sul telefono.', 'Not enough space on the phone.'], rate: ['GitHub ha ricevuto troppe richieste. Riprova più tardi.', 'GitHub got too many requests. Try again later.'], missing: ['In questa versione non c\'è un file da scaricare.', 'This version has no file to download.'],
@@ -572,7 +572,8 @@ window.aggiorna = () => {
 const VIEWS = {
   menu: () => { const u = app && upd(); return {items: [
     mem.run && [L('Continua', 'Continue'), resume, 1, mapName(mem.run.map) + L(', livello ', ', level ') + mem.run.level], [mem.run ? L('Nuova partita', 'New game') : L('Gioca', 'Play'), () => show('maps'), !mem.run],
-    [L('Come si gioca', 'How to play'), () => show('how')], [L('Opzioni', 'Options'), () => show('opt')], u && u.available && [L('Aggiorna alla ', 'Update to ') + u.latest, () => show('upd')]]}; },
+    [L('Come si gioca', 'How to play'), () => show('how')], [L('Opzioni', 'Options'), () => show('opt')], u && u.available && [L('Aggiorna alla ', 'Update to ') + u.latest, () => show('upd')],
+    app && app.exit && [L('Esci', 'Exit'), () => { save(); app.exit(); }]]}; },
   news: () => ({ttl: L('Novità', "What's new"), txt: NEWS(), long: true, items: [['OK', () => { mem.ver = upd().version; save(); show('menu'); }, 1]]}),
   upd: () => updView(false), notice: () => updView(true),
   maps: () => ({ttl: L('Mappe', 'Maps'), maps: true, items: [...MAPS.map((m, i) => [m[lang], () => start(i), 0, mem.recs[i] ? String(mem.recs[i]) : '\u00A0', i]), back0()]}),
@@ -599,7 +600,7 @@ function show(v, keepSel = -1){
   if (v === 'upd' && view !== 'upd') from1 = view;
   if (v === 'menu' || v === 'pause' || v === 'over') from0 = v;
   if (v === 'menu' && app){ const u = upd();                // prima le novità della versione appena installata, poi l'eventuale avviso
-    if (u && mem.ver !== u.version){ if (fresh || !mem.ver && u.version !== '1.3'){ mem.ver = u.version; save(); } else v = 'news'; }
+    if (u && mem.ver !== u.version){ if (fresh){ mem.ver = u.version; save(); } else v = 'news'; }
     if (u && v === 'menu' && u.notice) v = 'notice'; }
   view = v; const d = VIEWS[v](), m = $('menu'); m.textContent = '';
   $('ttl').textContent = d.ttl || ''; $('ttl').hidden = !d.ttl; $('txt').textContent = d.txt || ''; $('txt').hidden = !d.txt; $('how').hidden = !d.how; $('txt').className = d.long ? 'long' : ''; $('bar').hidden = d.bar === undefined; $('bar').firstChild.style.width = (d.bar || 0) + '%'; $('bar').setAttribute('aria-valuenow', d.bar || 0);

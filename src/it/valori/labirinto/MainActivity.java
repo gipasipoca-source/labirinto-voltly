@@ -36,6 +36,8 @@ public class MainActivity extends Activity {
         /** I gesti li legge Android (vedi swipes): la pagina non deve contarli due volte. */
         @JavascriptInterface public boolean swipe() { return true; }
         @JavascriptInterface public void fps(final int n) { ui(new Runnable() { @Override public void run() { refreshRate(n); } }); }
+        /** Tasto Esci: chiude il gioco e lo toglie dalle app recenti. */
+        @JavascriptInterface public void exit() { ui(new Runnable() { @Override public void run() { finishAndRemoveTask(); } }); }
         /** Copia di record e scelte nelle preferenze dell'app: la memoria della pagina si scrive su disco con qualche secondo di ritardo. */
         @JavascriptInterface public String load() { return getSharedPreferences("gioco", MODE_PRIVATE).getString("mem", ""); }
         @JavascriptInterface public void save(String m) { if (m != null && m.length() < 20000) getSharedPreferences("gioco", MODE_PRIVATE).edit().putString("mem", m).apply(); }
