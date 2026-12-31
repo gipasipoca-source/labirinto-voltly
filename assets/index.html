@@ -107,12 +107,12 @@ const MAPS = [
   {it: 'Polo Nord', en: 'Arctic', tc: 25, tr: 33, bg: '#0a1730', g: 'maze', p: .3, rooms: 7, amb: 'snow'},
   {it: 'Neon', en: 'Neon', tc: 27, tr: 39, bg: '#0a0614', g: 'city', n: 12, amb: 'rain'},
   {it: 'Centrale', en: 'Power', tc: 27, tr: 35, bg: '#11141a', g: 'maze', p: .14, bias: -.5, mirror: true, amb: 'sparks'},
-  // giganti: eyes = solo in prima persona
-  {it: 'Metropoli', en: 'Metropolis', tc: 101, tr: 101, bg: '#10131f', g: 'city', n: 90, huge: 1, eyes: 1},
-  {it: 'Catacombe', en: 'Catacombs', tc: 101, tr: 121, bg: '#1a1712', g: 'maze', p: .07, rooms: 50, huge: 1, eyes: 1},
-  {it: 'Giungla', en: 'Jungle', tc: 101, tr: 101, bg: '#0f2412', g: 'rocks', big: 9000, w: 7, h: 6, huge: 1, eyes: 1},
-  {it: 'Stazione', en: 'Station', tc: 103, tr: 121, bg: '#12161f', g: 'maze', p: .08, rooms: 22, mirror: true, huge: 1, eyes: 1},
-  {it: 'Ghiacciaio', en: 'Glacier', tc: 101, tr: 101, bg: '#12304a', g: 'maze', p: .22, rooms: 70, huge: 1, eyes: 1},
+  // giganti
+  {it: 'Metropoli', en: 'Metropolis', tc: 101, tr: 101, bg: '#10131f', g: 'city', n: 90, huge: 1},
+  {it: 'Catacombe', en: 'Catacombs', tc: 101, tr: 121, bg: '#1a1712', g: 'maze', p: .07, rooms: 50, huge: 1},
+  {it: 'Giungla', en: 'Jungle', tc: 101, tr: 101, bg: '#0f2412', g: 'rocks', big: 9000, w: 7, h: 6, huge: 1},
+  {it: 'Stazione', en: 'Station', tc: 103, tr: 121, bg: '#12161f', g: 'maze', p: .08, rooms: 22, mirror: true, huge: 1},
+  {it: 'Ghiacciaio', en: 'Glacier', tc: 101, tr: 101, bg: '#12304a', g: 'maze', p: .22, rooms: 70, huge: 1},
   {it: 'Mondo aperto', en: 'Open world', tc: 151, tr: 151, bg: '#1c3a20', g: 'world', huge: 1}];
 const SMALL = 13;
 Object.assign(MAPS[0], {g: 'maze', p: .1}); Object.assign(MAPS[1], {g: 'maze', p: .14, mirror: true}); Object.assign(MAPS[2], {g: 'city', n: 22}); Object.assign(MAPS[3], {g: 'rocks', big: 500, w: 4, h: 3}); MAPS[4].g = 'rings';
@@ -138,7 +138,7 @@ function spr(map, col){
 }
 
 // ---- memoria del telefono: record, suono, comandi
-let mem = {best: 0, snd: 2, run: null, recs: [0, 0, 0, 0, 0], map: 0, whole: false, fp: false, lang: 'auto', ver: '', fps: 60, vib: true, look: {c: 0, t: 0}, ach: {}, st: {foes: 0, maps: [], pows: []}, day: null, tips: []};
+let mem = {best: 0, snd: 2, run: null, recs: [0, 0, 0, 0, 0], map: 0, whole: false, fp: false, tp: false, gv: 0, lang: 'auto', ver: '', fps: 60, vib: true, look: {c: 0, t: 0}, ach: {}, st: {foes: 0, maps: [], pows: []}, day: null, tips: []};
 const app = window.app;
 let fresh = true;
 try { const m = app && app.load && app.load() || localStorage.getItem('labirinto-voltly');   // l'app tiene una copia sua, che resta anche se Android la chiude di colpo
@@ -289,16 +289,17 @@ function fit(){
   const d = devicePixelRatio || 1, w = $('stage').clientWidth * d, h = $('stage').clientHeight * d, all = Math.min(w / (tc * T), h / (tr * T));
   if (fp()){ const s = Math.max(1, Math.ceil(Math.sqrt(w * h / 110000))); K = 1; cv.width = Math.max(1, Math.floor(w / s)); cv.height = Math.max(1, Math.floor(h / s)); cv.style.width = cv.width * s / d + 'px'; cv.style.height = cv.height * s / d + 'px'; look(1); return; }
   // da vicino la vista segue la scintilla; «mappa intera» rimpicciolisce tutto perché ci stia
-  let k = Math.max(1, Math.floor(mem.whole ? all : Math.max(all, Math.min(3 * d, w / (13 * T))))), f = 1;
+  let k = Math.max(1, Math.floor((mode === 'demo' ? mem.whole : eye() === 'whole') ? all : Math.max(all, Math.min(3 * d, w / (13 * T))))), f = 1;
+  const tiny = MAPS[map].huge && mode !== 'demo' && eye() === 'whole'; if (tiny) k = Math.max(.5, all);   // gigante intera: riempie lo schermo
   if (d >= 2 && k >= 6){ if (k % 2) k--; f = 2; }           // schermi fitti: un quarto dei pixel da disegnare, stessa nitidezza
   K = k / f;
-  cv.width = Math.min(Math.floor(w / f), tc * T * K); cv.height = Math.min(Math.floor(h / f), tr * T * K); cv.style.width = cv.width * f / d + 'px'; cv.style.height = cv.height * f / d + 'px';
+  cv.width = Math.min(Math.floor(w / f), Math.floor(tc * T * K)); cv.height = Math.min(Math.floor(h / f), Math.floor(tr * T * K)); cv.style.width = cv.width * f / d + 'px'; cv.style.height = cv.height * f / d + 'px';
   look(1);
 }
 function look(a){                                          // sposta la vista verso la scintilla, senza uscire dalla mappa
   const go = (p, view, size) => Math.max(0, Math.min(size - view, p / U + 4 - view / 2)), x = go(hero.x, cv.width / K, tc * T), y = go(hero.y, cv.height / K, tr * T);
   cam.x += (x - cam.x) * a; cam.y += (y - cam.y) * a;
-  const q = face * Math.PI / 2 - ang; ang += Math.atan2(Math.sin(q), Math.cos(q)) * Math.min(1, a * 1.5);
+  const q = face * Math.PI / 2 - ang; ang += Math.atan2(Math.sin(q), Math.cos(q)) * Math.min(1, a * (third() ? .8 : 1.5));
 }
 function build(){
   rnd = seed(0x5EED51 + (level - 1) * 7919 + map * 104729 + (day ? mix(day) : 0)); ({tc, tr} = MAPS[map]); wall = gen(map, rnd);
@@ -488,7 +489,7 @@ function scatter(){                                        // scie di puntini, f
 }
 function speck(x, y){ const h = haz[y][x], v = dots[y][x], s = mini.getContext('2d'), b = wall.bio && wall.bio[y * tc + x]; s.fillStyle = v === 2 ? C.y : v ? C.dot : wall[y][x] ? (wall.bio ? BIOC[b] : '#5a54b8') : h ? HZC[h.k] : wall.bio ? '#161336' : '#26235f'; s.fillRect(x, y, 1, 1); }
 function reveal(x, y){ if (y < 0 || y >= tr) return; x = wrap(x); const i = y * tc + x; if (!known[i]){ known[i] = 1; speck(x, y); } }
-function around(){ const t = tile(hero), i = t[1] * tc + t[0]; if (i === lastT) return; lastT = i; const r = fp() ? 2 : 7; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + 2) reveal(t[0] + x, t[1] + y); }
+function around(){ const t = tile(hero), i = t[1] * tc + t[0]; if (i === lastT) return; lastT = i; const r = third() ? 3 : fp() ? 2 : 7; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + 2) reveal(t[0] + x, t[1] + y); }
 const nearest = () => { let b = null, m = 1e9; const x = hero.x / TU, y = hero.y / TU; for (const c of cells) if (dots[c[1]][c[0]]){ const d = Math.hypot(c[0] - x, c[1] - y); if (d < m){ m = d; b = c; } } return b && [b[0], b[1], m]; };
 // mondo aperto: ogni tanto sbucano scarabei, o un boss di passaggio; dopo un po' se ne vanno
 function surprise(){
@@ -735,7 +736,11 @@ function glow(e, col, r){                                // alone preparato una 
   g.drawImage(c, Math.round(((e.x + (e.ox || 0)) / U + 4 - r) * K), Math.round(((e.y + (e.oy || 0)) / U + 4 - r) * K));
 }
 // ---- prima persona: il labirinto visto dagli occhi della scintilla, disegnato riga per riga in un'immagine piccola e poi ingrandita
-const fp = () => (mem.fp || MAPS[map].eyes) && mode !== 'demo', EYE = .52, TX = 32;
+// viste: una scelta per le mappe normali e una per le giganti, che partono in terza persona
+const VIEW = {third: ['terza persona', 'third person'], first: ['prima persona', 'first person'], close: ["dall'alto, vicino", 'top, close up'], whole: ["dall'alto, intera", 'top, whole map']}, GIANT = ['third', 'first', 'close', 'whole'];
+const smallView = () => mem.fp ? mem.tp ? 'third' : 'first' : mem.whole ? 'whole' : 'close', eye = () => MAPS[map].huge ? GIANT[mem.gv] || 'third' : smallView();
+const third = () => mode !== 'demo' && eye() === 'third';
+const fp = () => mode !== 'demo' && (eye() === 'first' || eye() === 'third'), EYE = .52, TX = 32;
 let face = 3, ang = 0, eye3 = null, img = null, buf = null, zb = null;
 const bits = c => new Uint32Array(c.getContext('2d').getImageData(0, 0, c.width, c.height).data.buffer);
 const SKY = [['#0b0a2a', '#2a2670'], ['#03110f', '#0e4a3a'], ['#140c2c', '#6a3050'], ['#0a0614', '#2c1a48'], ['#14060c', '#5a1c2c'], ['#04040c', '#1c1440'], ['#041a2c', '#0f5a80'], ['#08180c', '#2a5a30'], ['#180806', '#7a2410'], ['#0c0a24', '#7a5228'], ['#061230', '#1f6a80'], ['#0a0418', '#5a1058'], ['#080a10', '#2c3646'], ['#070a1c', '#2a3a78'], ['#0a0805', '#2a2014'], ['#0c2a34', '#3f8a6a'], ['#02030a', '#0c1430'], ['#1a4a78', '#a8dcf0'], ['#2a3a8a', '#ff9a6a']];
@@ -785,6 +790,32 @@ const sees = new Map();
 function pix(map, col, pupil){ const c = spr(map, col), id = c; let v = sees.get(id); if (!v){ v = bits(c); if (pupil){ const k = 0xff2b1214; for (const x of [3, 8]) for (const y of [5, 6]) v[y * 12 + x] = k; } sees.set(id, v); } return v; }
 const dim = (c, s) => ((((c & 0xff00ff) * s) >>> 8 & 0xff00ff) | (((c >>> 8 & 255) * s) & 0xff00)) >>> 0;
 const lit = z => Math.max(26, Math.min(256, 290 - z * (huge() ? 14 : 21))) | 0;
+// ---- terza persona: telecamera alta alle spalle della scintilla. Sta sopra i muri, che qui sono più bassi, quindi non ci sbatte mai contro nelle svolte
+const LOW = .5, HIGH = 2.3, BACK = 2.1;
+let zp = null, rowS = null;
+function land(W, H, F, HZ, px, py, dx, dy, floor, sets, fog){
+  if (!zp || zp.length !== W * H){ zp = new Float32Array(W * H); } if (!rowS || rowS.length !== H * 6) rowS = new Float64Array(H * 6);
+  for (let y = Math.max(0, HZ); y < H; y++) for (const o of [0, 3]){ const z = (HIGH - (o ? LOW : 0)) * F / (y - HZ + .5), s = lit(z * .8); rowS[y * 6 + o] = z; rowS[y * 6 + o + 1] = s; rowS[y * 6 + o + 2] = dim(fog, 256 - s); }
+  const FW = tc * T, FH = tr * T, big = huge(), solid = (x, y) => y >= 0 && y < tr && wall[y][wrap(x)], out = (dim(fog, 110) | 0xff000000) >>> 0;
+  for (let x = 0; x < W; x++){
+    const c = (x + .5 - W / 2) / F, rx = dx - dy * c, ry = dy + dx * c, ax = Math.abs(1 / rx), ay = Math.abs(1 / ry), sx = rx < 0 ? -1 : 1, sy = ry < 0 ? -1 : 1; let X = Math.floor(px), Y = Math.floor(py), side = 0, t0 = .01, yb = H, up = solid(X, Y);
+    let tx = (rx < 0 ? px - X : X + 1 - px) * ax, ty = (ry < 0 ? py - Y : Y + 1 - py) * ay;
+    for (let n = 0; n < 90 && t0 < 27 && yb > HZ + 1; n++){
+      const t1 = Math.min(tx, ty), high = solid(X, Y); 
+      if (high && !up){                                    // parete rivolta verso la telecamera
+        const top = HZ + (HIGH - LOW) * F / t0, h = LOW * F / t0, y0 = Math.max(0, HZ, Math.ceil(top)), at = side ? px + t0 * rx : py + t0 * ry, u = Math.floor((at - Math.floor(at)) * TX) + (h01(wrap(X) * 7 + Y * 31) < .5 ? TX : 0), s = lit(t0 * .8), l = side ? s : s * .74 | 0, add = dim(fog, 256 - s), tex = sets[zone(X, Y)], q = TX / h;
+        for (let y = yb - 1; y >= y0; y--){ const v = (y - top) * q; buf[y * W + x] = dim(tex[(v > 31 ? 31 : v < 0 ? 0 : v | 0) * 64 + u], l) + add | 0xff000000; zp[y * W + x] = t0; } if (y0 < yb) yb = y0;
+      }
+      const o = high ? 3 : 0, y0 = Math.max(0, HZ + 1, Math.ceil(HZ + (HIGH - (high ? LOW : 0)) * F / t1)); if (y0 < yb && big && t0 < 13) reveal(X, Y);
+      for (let y = yb - 1; y >= y0; y--){ const r = y * 6 + o, z = rowS[r], a = ((px + z * rx) * T + FW * 4 | 0) % FW, w = (py + z * ry) * T, b = w | 0, i = y * W + x; buf[i] = w < 0 || b >= FH ? out : dim(floor[b * FW + a], rowS[r + 1]) + rowS[r + 2] | 0xff000000; zp[i] = z; } if (y0 < yb) yb = y0;
+      up = high; t0 = t1; if (tx < ty){ tx += ax; X += sx; side = 0; } else { ty += ay; Y += sy; side = 1; }
+    }
+    for (let y = Math.max(0, HZ); y < yb; y++){ buf[y * W + x] = (fog | 0xff000000) >>> 0; zp[y * W + x] = 99; }
+    for (let y = 0; y < HZ && y < H; y++) zp[y * W + x] = 99;
+  }
+}
+const inkC = new Map(); function rgb(c){ let v = inkC.get(c); if (v === undefined){ const e = document.createElement('canvas'); e.width = e.height = 1; const q = e.getContext('2d'); q.fillStyle = c; q.fillRect(0, 0, 1, 1); inkC.set(c, v = bits(e)[0]); } return v; }
+const HEROB = HEROA.map(m => m.map((r, y) => r.replace(/w/g, y > 6 ? 'b' : 'a')));      // di spalle non si vedono gli occhi
 function guide(W, H){                                       // giganti: pezzo di mappa già scoperto, bussola verso i puntini più vicini
   const N = 27, n = Math.max(2, Math.min(3, W * .36 / N | 0)), S = N * n, MX = W - S - 6, MY = 6, t = tile(hero), ox = t[0] - (N >> 1), oy = t[1] - (N >> 1), r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   r(MX - 2, MY - 2, S + 4, S + 4, C.e); r(MX, MY, S, S, '#0b0a1f'); const x0 = Math.max(0, ox), y0 = Math.max(0, oy), x1 = Math.min(tc, ox + N), y1 = Math.min(tr, oy + N); g.globalAlpha = .9; g.drawImage(mini, x0, y0, x1 - x0, y1 - y0, MX + (x0 - ox) * n, MY + (y0 - oy) * n, (x1 - x0) * n, (y1 - y0) * n); g.globalAlpha = 1;
@@ -797,20 +828,21 @@ function guide(W, H){                                       // giganti: pezzo di
 function draw3(){
   const W = cv.width, H = cv.height; if (!img || img.width !== W || img.height !== H){ img = g.createImageData(W, H); buf = new Uint32Array(img.data.buffer); zb = new Float32Array(W); }
   if (!eye3 || eye3.stat !== stat) prep();
-  const jolt = shake > 0 && !calm.matches ? (Math.random() - .5) * shake * 40 : 0, F = Math.max(W / 1.8, H / 2.7), HZ = Math.round(H * .44 + jolt), dx = Math.cos(ang), dy = Math.sin(ang), FW = tc * T, FH = tr * T, {sky, wall: sets, floor, fog} = eye3, big = huge(), FAR = big ? 21 : 15;
+  const jolt = shake > 0 && !calm.matches ? (Math.random() - .5) * shake * 40 : 0, T3 = third(), F = T3 ? Math.max(W / 1.5, H / 2.9) : Math.max(W / 1.8, H / 2.7), HZ = Math.round(H * (T3 ? .2 : .44) + jolt), E = T3 ? HIGH : EYE, dx = Math.cos(ang), dy = Math.sin(ang), FW = tc * T, FH = tr * T, {sky, wall: sets, floor, fog} = eye3, big = huge(), FAR = big ? 21 : 15;
   let px = ((hero.x + hero.ox) / U + 4) / T, py = ((hero.y + hero.oy) / U + 4) / T, pull = .3;     // l'occhio sta un po' indietro, senza entrare nei muri
-  while (pull > 0 && !open(Math.floor(px - dx * (pull + .08)), Math.floor(py - dy * (pull + .08)))) pull -= .04;
+  const hx3 = px, hy3 = py; if (T3) pull = BACK; else while (pull > 0 && !open(Math.floor(px - dx * (pull + .08)), Math.floor(py - dy * (pull + .08)))) pull -= .04;
   px -= dx * Math.max(0, pull); py -= dy * Math.max(0, pull);
   for (const h of hzs){ if (big && Math.abs(h.x - px) + Math.abs(h.y - py) > 34) continue; const c = hframe(h); if (h.seen === c && h.on === floor) continue; h.seen = c; h.on = floor; const b = sees.get(c) || bits(c); sees.set(c, b); for (let j = 0; j < T; j++) floor.set(b.subarray(j * T, j * T + T), ((h.y * T + j) * tc + h.x) * T); }
   const turn = ang / 6.28318 * 512;
   for (let x = 0; x < W; x++){ const u = Math.floor(turn + Math.atan((x - W / 2) / F) / 6.28318 * 512) & 511; for (let y = 0, i = x; y < HZ && y < H; y++, i += W) buf[i] = sky[Math.min(127, y * 128 / HZ | 0) * 512 + u]; }
-  for (let y = Math.max(0, HZ); y < H; y++){
+  if (T3) land(W, H, F, HZ, px, py, dx, dy, floor, sets, fog);
+  else for (let y = Math.max(0, HZ); y < H; y++){
     const z = EYE * F / (y - HZ + .5), s = lit(z), add = dim(fog, 256 - s), k = z / F * T; let i = y * W, a = (px + z * dx) * T + dy * k * W / 2, b = (py + z * dy) * T - dx * k * W / 2; const da = -dy * k, db = dx * k;
     if (z > 24){ buf.fill((fog | 0xff000000) >>> 0, i, i + W); continue; }
     a += FW * 4;
     for (let x = 0; x < W; x++, a += da, b += db) buf[i++] = b < 0 || b >= FH ? 0xff000000 : dim(floor[(b | 0) * FW + (a | 0) % FW], s) + add | 0xff000000;
   }
-  for (let x = 0; x < W; x++){
+  if (!T3) for (let x = 0; x < W; x++){
     const c = (x + .5 - W / 2) / F, rx = dx - dy * c, ry = dy + dx * c; let X = Math.floor(px), Y = Math.floor(py), side = 0; const ax = Math.abs(1 / rx), ay = Math.abs(1 / ry), sx = rx < 0 ? -1 : 1, sy = ry < 0 ? -1 : 1;
     let tx = (rx < 0 ? px - X : X + 1 - px) * ax, ty = (ry < 0 ? py - Y : Y + 1 - py) * ay, n = 0;
     while (n++ < 70){ if (tx < ty){ tx += ax; X += sx; side = 0; } else { ty += ay; Y += sy; side = 1; } if (big && n < 15) reveal(X, Y); if (!open(X, Y)) break; }
@@ -826,12 +858,18 @@ function draw3(){
   if (item && (item.t > 3 || !tg(4))) see(...mid(item), pix(POW[item.k]), .6, .12 + .05 * tg(2));
   for (const h of hzs) if (big && Math.abs(h.x - px) + Math.abs(h.y - py) > 30) continue; else if (h.k === 'warp' || phase(h) === 2) see(h.x + .5, h.y + .5, pix(RISE[h.k]), .85, 0);
   if (mode !== 'clear') for (const e of foes) see(...mid(e), e.eyes ? pix(EYES, 'v', true) : e.boss ? pix(BOSS[tg(3)], look3(e)) : pix(FOE[tg(3)], look3(e), true), e.boss && !e.eyes ? 1.35 : .86, 0, e.wait > 0);
+  if (T3){
+    const R = .3, z0 = BACK; for (let y = Math.max(0, Math.floor(HZ + E * F / (z0 + R))); y < Math.min(H, HZ + E * F / (z0 - R)); y++) for (let x = Math.max(0, W / 2 - 40 | 0); x < Math.min(W, W / 2 + 40); x++){ const z = E * F / (y - HZ + .5), a = (x - W / 2) / F * z, i = y * W + x; if (a * a + (z - z0) ** 2 < R * R && Math.abs(zp[i] - z) < .05) buf[i] = dim(buf[i], 130) | 0xff000000; }   // ombra per terra
+    if (mode !== 'dying' && mode !== 'over' && (safe <= 0 || tg(8))){ const bob = .1 + (calm.matches ? 0 : .04 * Math.sin(performance.now() / 160)), looks = Math.cos(ang - face * Math.PI / 2) < -.2; see(hx3, hy3, pix((looks ? HEROA : HEROB)[tg(3)], skin()), .8, bob); }
+    for (const p of parts){ const a = p.x / T - px, b = p.y / T - py, z = a * dx + b * dy; if (z < .4 || z > FAR) continue; list.push([z, (b * dx - a * dy) / z * F, null, .09, .3, 0, p.col]); }
+  }
   list.sort((a, b) => b[0] - a[0]);
-  for (const [z, side, p, size, lift, ghost] of list){
-    const h = F / z * size, X = W / 2 + side - h / 2, Y = HZ + (EYE - lift) * F / z - h, s = Math.max(90, lit(z)), q = 12 / h, x0 = Math.max(0, Math.ceil(X)), x1 = Math.min(W, Math.ceil(X + h)), y0 = Math.max(0, Math.ceil(Y)), y1 = Math.min(H, Math.ceil(Y + h));
-    for (let x = x0; x < x1; x++){ if (zb[x] < z) continue; const u = Math.min(11, (x - X) * q | 0); for (let y = y0; y < y1; y++){ const c = p[Math.min(11, (y - Y) * q | 0) * 12 + u]; if (c >>> 24 && !(ghost && x + y & 1)) buf[y * W + x] = dim(c, s) | 0xff000000; } }
+  const inks = {}; for (const [z, side, p, size, lift, ghost, ink] of list){
+    const h = F / z * size, X = W / 2 + side - h / 2, Y = HZ + (E - lift) * F / z - h, s = Math.max(90, lit(z)), q = 12 / h, x0 = Math.max(0, Math.ceil(X)), x1 = Math.min(W, Math.ceil(X + h)), y0 = Math.max(0, Math.ceil(Y)), y1 = Math.min(H, Math.ceil(Y + h));
+    for (let x = x0; x < x1; x++){ if (!T3 && zb[x] < z) continue; const u = Math.min(11, (x - X) * q | 0); for (let y = y0; y < y1; y++){ if (T3 && zp[y * W + x] < z - .3) continue; const c = p ? p[Math.min(11, (y - Y) * q | 0) * 12 + u] : inks[ink] || (inks[ink] = rgb(ink)); if (c >>> 24 && !(ghost && x + y & 1)) buf[y * W + x] = dim(c, s) | 0xff000000; } }
   }
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.putImageData(img, 0, 0); g.imageSmoothingEnabled = false;
+  if (T3 && shield && mode !== 'dying'){ g.strokeStyle = C.c; g.lineWidth = 2; g.beginPath(); g.arc(W / 2, HZ + (E - .5) * F / BACK, .52 * F / BACK, 0, 7); g.stroke(); }
   const r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   if (flash > 0 && !calm.matches) r(0, 0, W, H, 'rgba(255,240,168,.3)');
   if (mode === 'dying'){ r(0, 0, W, H, `rgba(150,10,40,${Math.min(.8, (1.4 - hold) * .7)})`); } else if (mode === 'clear' && tg(3)) r(0, 0, W, H, 'rgba(61,220,87,.25)');
@@ -858,24 +896,25 @@ function draw3(){
 }
 function draw(){
   if (fp()) return draw3();
+  const Z = K < 2.5 && huge() && mode !== 'demo' ? 3 : 1;   // gigante intera: personaggi ingranditi, altrimenti non si vedono
   const jolt = shake > 0 && !calm.matches ? shake * 8 : 0, ox = Math.round((cam.x + (Math.random() - .5) * jolt) * K), oy = Math.round((cam.y + (Math.random() - .5) * jolt) * K), vw = cv.width / K, vh = cv.height / K;
   g.setTransform(1, 0, 0, 1, -ox, -oy); g.imageSmoothingEnabled = false;
   g.globalAlpha = 1; g.fillStyle = MAPS[map].bg; g.fillRect(ox, oy, cv.width, cv.height);
   g.globalAlpha = mode === 'clear' && tg(3) ? .35 : 1; g.drawImage(stat, 0, 0, tc * T * K, tr * T * K); g.globalAlpha = 1;
   for (const h of hzs) if (h.x * T > cam.x - T && h.x * T < cam.x + vw && h.y * T > cam.y - T && h.y * T < cam.y + vh) g.drawImage(hframe(h), h.x * T * K, h.y * T * K, T * K, T * K);
   if (flash > 0 && !calm.matches){ g.fillStyle = 'rgba(255,240,168,.18)'; g.fillRect(ox, oy, cv.width, cv.height); }
-  if (mode !== 'dying') glow(hero, power > 0 ? 'rgba(255,210,63,.45)' : mem.look.c && COLORS[mem.look.c][2] ? COLORS[mem.look.c][2] + '38' : 'rgba(255,210,63,.22)', power > 0 ? 30 : 20);
+  if (mode !== 'dying') if (Z > 1) glow(hero, 'rgba(255,255,255,.5)', 60); else glow(hero, power > 0 ? 'rgba(255,210,63,.45)' : mem.look.c && COLORS[mem.look.c][2] ? COLORS[mem.look.c][2] + '38' : 'rgba(255,210,63,.22)', power > 0 ? 30 : 20);
   ambient(vw, vh);
-  for (let y = Math.max(0, Math.floor(cam.y / T) - 1); y < Math.min(tr, (cam.y + vh) / T + 1); y++) for (let x = Math.max(0, Math.floor(cam.x / T) - 1); x < Math.min(tc, (cam.x + vw) / T + 1); x++){ const v = dots[y][x]; if (v === 1) box(x * T + 3, y * T + 3, 2, 2, wall.bio && wall.bio[y * tc + x] === 4 ? '#1f5fa8' : C.dot); else if (v === 2) put(spr(BOLT), {x: x * TU, y: y * TU}, tg(2)); }
+  for (let y = Math.max(0, Math.floor(cam.y / T) - 1); y < Math.min(tr, (cam.y + vh) / T + 1); y++) for (let x = Math.max(0, Math.floor(cam.x / T) - 1); x < Math.min(tc, (cam.x + vw) / T + 1); x++){ const v = dots[y][x]; if (v === 1) box(x * T + 4 - Z, y * T + 4 - Z, 2 * Z, 2 * Z, wall.bio && wall.bio[y * tc + x] === 4 ? '#1f5fa8' : C.dot); else if (v === 2) put(spr(BOLT), {x: x * TU, y: y * TU}, tg(2), Z > 1 ? 2 : 1); }
   if (bonus && (bonus.t > 2.5 || !tg(4))) put(spr(CELL), bonus, tg(1.5));
   if (item && (item.t > 3 || !tg(4))){ glow(item, 'rgba(246,243,255,.3)', 12); put(spr(POW[item.k]), item, tg(2)); }
   for (const e of foes){
     if (mode === 'clear') break;
     if (e.eyes){ put(spr(EYES), e); pupils(e, [2, 8], 4, 2); continue; }
-    g.globalAlpha = e.wait > 0 ? .45 : 1; if (e.boss){ put(spr(BOSS[tg(3)], look3(e)), e, frozen > 0 ? 0 : tg(3), 2); g.globalAlpha = 1; continue; }
-    put(spr(FOE[tg(3)], look3(e)), e); pupils(e, [2, 8], 4, 2, e.scared); g.globalAlpha = 1;
+    g.globalAlpha = e.wait > 0 ? .45 : 1; if (e.boss){ put(spr(BOSS[tg(3)], look3(e)), e, frozen > 0 ? 0 : tg(3), Z > 1 ? 4 : 2); g.globalAlpha = 1; continue; }
+    put(spr(FOE[tg(3)], look3(e)), e, 0, Z); if (Z === 1) pupils(e, [2, 8], 4, 2, e.scared); g.globalAlpha = 1;
   }
-  if (mode !== 'dying' && !(mode === 'over')){ const v = {x: hero.x + hero.ox, y: hero.y + hero.oy, dx: hero.dx, dy: hero.dy}; if (safe <= 0 || tg(8)) put(me(tg(3)), v); pupils(v, [4, 7], 5, 2); if (shield){ const X = v.x / U - 3, Y = v.y / U - 3; for (const [a, b, c, d] of [[3, 0, 8, 1], [3, 13, 8, 1], [0, 3, 1, 8], [13, 3, 1, 8], [1, 1, 2, 2], [11, 1, 2, 2], [1, 11, 2, 2], [11, 11, 2, 2]]) box(X + a, Y + b, c, d, C.c); } }
+  if (mode !== 'dying' && !(mode === 'over')){ const v = {x: hero.x + hero.ox, y: hero.y + hero.oy, dx: hero.dx, dy: hero.dy}; if (safe <= 0 || tg(8)) put(me(tg(3)), v, 0, Z); if (Z === 1) pupils(v, [4, 7], 5, 2); if (shield){ const X = v.x / U - 3, Y = v.y / U - 3; for (const [a, b, c, d] of [[3, 0, 8, 1], [3, 13, 8, 1], [0, 3, 1, 8], [13, 3, 1, 8], [1, 1, 2, 2], [11, 1, 2, 2], [1, 11, 2, 2], [11, 11, 2, 2]]) box(X + a, Y + b, c, d, C.c); } }
   if (power > 0 && mode === 'play' && Math.random() < .35) spark(hero, Math.random() < .5 ? C.y : '#fffbe0', 1, 14);
   for (const q of rings){ const d = q.r * q.t, n = 20; g.globalAlpha = 1 - q.t; for (let i = 0; i < n; i++) box(Math.round(q.x + Math.cos(i / n * 6.283) * d), Math.round(q.y + Math.sin(i / n * 6.283) * d), 2, 2, q.col); g.globalAlpha = 1; }
   for (const p of parts) box(p.x, p.y, 1.5, 1.5, p.col);
@@ -909,7 +948,7 @@ function hud(){
 function say(s){ note = s; hud(); }              // gli avvisi stanno in alto, mai sopra il labirinto
 function ready(){ mode = 'ready'; hold = 1; say(foes[0].boss ? 'Boss!' : L('Pronti!', 'Ready!'));
   if (foes[0].boss && foes[0].hp === 3 && !hurt) toast(L('Arriva il boss! Colpiscilo 3 volte: prendi un fulmine e toccalo', 'Boss level! Hit it 3 times: take a bolt, then touch it'));
-  else if (huge()){ if (!mem.tips.includes(map)){ if (!mem.tips.some(q => q >= SMALL)) toast(L('Mangia tutti i puntini: la freccia verde indica i più vicini', 'Eat all the dots: the green arrow points to the nearest ones')); if (MAPS[map].eyes && !mem.tips.some(q => q >= SMALL)) toast(L('Scorri su per andare avanti, ai lati per girare, giù per tornare', 'Swipe up to go ahead, sideways to turn, down to turn back')); mem.tips.push(map); } }
+  else if (huge()){ if (!mem.tips.includes(map)){ if (!mem.tips.some(q => q >= SMALL)) toast(L('Mangia tutti i puntini: la freccia verde indica i più vicini', 'Eat all the dots: the green arrow points to the nearest ones')); if (fp() && !mem.tips.some(q => q >= SMALL)) toast(L('Scorri su per andare avanti, ai lati per girare, giù per tornare', 'Swipe up to go ahead, sideways to turn, down to turn back')); mem.tips.push(map); } }
   else if (HAZ[map] && !mem.tips.includes(map)){ mem.tips.push(map); toast(TIPS()[HAZ[map]]); } }
 const SND = () => [L('Suoni: no', 'Sound: off'), L('Suoni: solo effetti', 'Sound: effects only'), L('Suoni e musica', 'Sound and music')];
 const mapName = i => (MAPS[i] || MAPS[0])[lang], back0 = () => [L('Indietro', 'Back'), goBack, 1];
@@ -918,7 +957,7 @@ const FOES = () => [[...FOE.slice(0, 1).flatMap(f => [0, 1, 2, 3].map(i => spr(f
 const PWS = () => [POWS.map(k => spr(POW[k])), [L('Scudo: ti salva da un colpo', 'Shield: saves you from one hit'), L('Turbo: corri più veloce', 'Turbo: you run faster'), L('Calamita: attira i puntini vicini', 'Magnet: pulls in nearby dots'), L('Scarica: blocca tutti gli scarabei', 'Shock: freezes all the beetles')]];
 const HZS = () => { const t = TIPS(); return [Object.values(HAZ).map(k => hart(k, 0, CYCLE[k] ? 2 : 0, 0)), Object.values(HAZ).map(k => t[k])]; };
 // novità di questa versione, mostrate una volta dopo l'aggiornamento
-const NEWS = () => L('\u2022 Cinque mappe giganti da esplorare in prima persona: Metropoli, Catacombe, Giungla, Stazione e Ghiacciaio.\n\u2022 Mondo aperto, con sei ambienti, la vista a scelta, imboscate e boss a sorpresa.\n\u2022 Una freccia indica i puntini più vicini. La mappa si scopre camminando e si vede tutta nella pausa.\n\u2022 Un nuovo obiettivo, con il colore viola.\n\u2022 Corretto il Polo Nord: in alcuni livelli il ghiaccio rendeva irraggiungibile qualche puntino.', '\u2022 Five giant maps to explore in first person: Metropolis, Catacombs, Jungle, Station and Glacier.\n\u2022 Open world, with six areas, the view you prefer, ambushes and surprise bosses.\n\u2022 An arrow points to the nearest dots. The map fills in as you walk and shows in full when you pause.\n\u2022 A new goal, with the color purple.\n\u2022 Arctic fixed: in some levels ice made a few dots impossible to reach.');
+const NEWS = () => L('\u2022 Nuova vista in terza persona, con la telecamera alle spalle della scintilla.\n\u2022 Tre viste in tutte le mappe, giganti comprese: dall\'alto, terza e prima persona. Si cambiano in Opzioni, anche durante la pausa.\n\u2022 Le mappe giganti partono in terza persona.', '\u2022 New third-person view, with the camera behind the spark.\n\u2022 Three views on every map, giants included: top, third and first person. Change them in Options, even while paused.\n\u2022 Giant maps start in third person.');
 // ---- aggiornamenti: solo nell'app Android, che fa la richiesta a GitHub, lo scaricamento e i controlli
 function upd(){ try { return JSON.parse(app.state(lang)); } catch (x) { return null; } }
 const DLERR = {network: ['Connessione assente o interrotta.', 'No connection, or it was interrupted.'], space: ['Spazio insufficiente sul telefono.', 'Not enough space on the phone.'], rate: ['GitHub ha ricevuto troppe richieste. Riprova più tardi.', 'GitHub got too many requests. Try again later.'], missing: ['In questa versione non c\'è un file da scaricare.', 'This version has no file to download.'],
@@ -953,17 +992,18 @@ const VIEWS = {
   news: () => ({ttl: L('Novità', "What's new"), txt: NEWS(), long: true, items: [['OK', () => { mem.ver = upd().version; save(); show('menu'); }, 1]]}),
   upd: () => updView(false), notice: () => updView(true),
   maps: () => ({ttl: L('Mappe', 'Maps'), maps: true, items: [...MAPS.slice(0, SMALL).map((m, i) => [m[lang], () => start(i), 0, mem.recs[i] ? String(mem.recs[i]) : '\u00A0', i]), back0()]}),
-  huge: () => ({ttl: L('Mappe giganti', 'Giant maps'), maps: true, few: true, txt: L('Le prime cinque si giocano solo in prima persona. Nel Mondo aperto scegli tu la vista, ma occhio alle imboscate.', 'The first five are first person only. In Open world you choose the view, but watch out for ambushes.'), items: [...MAPS.slice(SMALL).map((m, i) => [m[lang], () => start(SMALL + i), 0, mem.recs[SMALL + i] ? String(mem.recs[SMALL + i]) : '\u00A0', SMALL + i]), back0()]}),
+  huge: () => ({ttl: L('Mappe giganti', 'Giant maps'), maps: true, few: true, txt: L('Partono in terza persona: la vista si cambia nelle opzioni. Nel Mondo aperto occhio alle imboscate.', 'They start in third person: change the view in the options. In Open world, watch out for ambushes.'), items: [...MAPS.slice(SMALL).map((m, i) => [m[lang], () => start(SMALL + i), 0, mem.recs[SMALL + i] ? String(mem.recs[SMALL + i]) : '\u00A0', SMALL + i]), back0()]}),
   how: () => ({ttl: L('Come si gioca', 'How to play'), how: HOW(), duo: true, items: [[L('Scarabei', 'Beetles'), () => show('foes')], [L('Poteri', 'Powers'), () => show('pw')], [L('Pericoli', 'Hazards'), () => show('hz')], back0()]}),
   foes: () => ({ttl: L('Scarabei', 'Beetles'), how: FOES(), items: [[L('Indietro', 'Back'), () => show('how'), 1]]}),
   pw: () => ({ttl: L('Poteri', 'Powers'), how: PWS(), items: [[L('Indietro', 'Back'), () => show('how'), 1]]}),
   hz: () => ({ttl: L('Pericoli', 'Hazards'), how: HZS(), items: [[L('Indietro', 'Back'), () => show('how'), 1]]}),
   goals: () => ({ttl: L('Obiettivi ', 'Goals ') + GOALS.filter(q => mem.ach[q.id]).length + '/' + GOALS.length, long: true, txt: GOALS.map(q => { const n = q.n && !mem.ach[q.id] ? ' (' + Math.min(...q.n()) + '/' + q.n()[1] + ')' : ''; return (mem.ach[q.id] ? '[x] ' : '[  ] ') + q[lang] + n + '\n' + L('Premio: ', 'Prize: ') + prize(q); }).join('\n\n'), items: [[L('Colore e scia', 'Color and trail'), () => show('look')], back0()]}),
   look: () => { const go = (k, t, a) => () => { let i = mem.look[k]; do i = (i + 1) % a.length; while (!owned(t, i)); mem.look[k] = i; save(); shown = -1; hud(); show('look', sel); };
-    return {ttl: L('Colore e scia', 'Color and trail'), txt: L('Ne sblocchi altri con gli obiettivi. La scia si vede dall\'alto.', 'Goals unlock more. Trails show in the views from above.'), items: [[L('Colore: ', 'Color: ') + COLORS[mem.look.c][+(lang !== 'it')], go('c', 'c', COLORS)], [L('Scia: ', 'Trail: ') + TRAILS[mem.look.t][+(lang !== 'it')], go('t', 't', TRAILS)], [L('Indietro', 'Back'), () => show('goals'), 1]]}; },
+    return {ttl: L('Colore e scia', 'Color and trail'), txt: L('Ne sblocchi altri con gli obiettivi. La scia si vede dall\'alto e in terza persona.', 'Goals unlock more. Trails show from above and in third person.'), items: [[L('Colore: ', 'Color: ') + COLORS[mem.look.c][+(lang !== 'it')], go('c', 'c', COLORS)], [L('Scia: ', 'Trail: ') + TRAILS[mem.look.t][+(lang !== 'it')], go('t', 't', TRAILS)], [L('Indietro', 'Back'), () => show('goals'), 1]]}; },
   opt: () => ({ttl: L('Opzioni', 'Options'), items: [
     [SND()[mem.snd], () => { mem.snd = (mem.snd + 2) % 3; save(); show('opt', sel); }],
-    !(MAPS[map].eyes && mode !== 'demo') && [mem.fp ? L('Vista: prima persona', 'View: first person') : mem.whole ? L('Vista: mappa intera', 'View: whole map') : L('Vista: da vicino', 'View: close up'), () => { if (mem.fp) mem.fp = mem.whole = false; else if (mem.whole) mem.fp = true; else mem.whole = true; save(); speak(); fit(); show('opt', sel); }],
+    (mode === 'demo' || !huge()) && [L('Vista: ', 'View: ') + L(...VIEW[smallView()]), () => { const v = {close: 'third', third: 'first', first: 'whole', whole: 'close'}[smallView()]; mem.fp = v === 'third' || v === 'first'; mem.tp = v === 'third'; mem.whole = v === 'whole'; save(); speak(); fit(); show('opt', sel); }],
+    (mode === 'demo' || huge()) && [(mode === 'demo' ? L('Giganti: ', 'Giant maps: ') : L('Vista: ', 'View: ')) + L(...VIEW[GIANT[mem.gv] || 'third']), () => { mem.gv = (mem.gv + 1) % 4; save(); fit(); show('opt', sel); }],
     [L('Fluidità: ', 'Frame rate: ') + mem.fps + ' fps', () => { mem.fps = {30: 60, 60: 120}[mem.fps] || 30; save(); pace(); show('opt', sel); }, 0, mem.fps === 120 ? hz() : ''],
     [mem.lang === 'auto' ? L('Lingua: automatica', 'Language: automatic') : L('Lingua: italiano', 'Language: English'), () => { mem.lang = {auto: 'it', it: 'en', en: 'auto'}[mem.lang] || 'auto'; save(); speak(); show('opt', sel); }],
     canBuzz && [L('Vibrazione: ', 'Vibration: ') + (mem.vib ? L('sì', 'on') : L('no', 'off')), () => { mem.vib = !mem.vib; save(); if (mem.vib) try { app && app.buzz ? app.buzz(40) : navigator.vibrate(40); } catch (x) {} show('opt', sel); }],
@@ -1066,7 +1106,7 @@ function frame(t){
   if (t > seen && t - seen < 100) rate += (1000 / (t - seen) - rate) * .04; seen = t;
   const gap = 1000 / mem.fps; if (t < next - Math.min(3, gap / 3)) return; next = t - next > 100 ? t + gap : next + gap;
   const dt = Math.min(.07, (t - last) / 1000 || 0); last = t;
-  if (mode !== 'pause' && mode !== 'over' && !(mode === 'demo' && calm.matches)) for (let n = Math.ceil(dt * 119), k = n; k-- > 0;) step(dt / n * (mode === 'play' && fp() ? huge() ? .82 : .7 : 1));   // in prima persona tutto va un po' più piano
+  if (mode !== 'pause' && mode !== 'over' && !(mode === 'demo' && calm.matches)) for (let n = Math.ceil(dt * 119), k = n; k-- > 0;) step(dt / n * (mode === 'play' && fp() ? third() ? .88 : huge() ? .82 : .7 : 1));   // in prima persona tutto va un po' più piano
   music(dt); look(calm.matches ? 1 : 1 - Math.exp(-9 * dt)); draw(); if (!$('ov').hidden) badge();
 }
 function boot(d){
