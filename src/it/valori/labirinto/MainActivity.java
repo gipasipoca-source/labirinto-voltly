@@ -2,6 +2,7 @@ package it.valori.labirinto;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
@@ -52,6 +53,11 @@ public class MainActivity extends Activity {
         /** I gesti li legge Android (vedi swipes): la pagina non deve contarli due volte. */
         @JavascriptInterface public boolean swipe() { return true; }
         @JavascriptInterface public void fps(final int n) { ui(new Runnable() { @Override public void run() { refreshRate(n); } }); }
+        /** Verso dello schermo: 0 segue il telefono, 1 verticale, 2 orizzontale. Resta anche per il prossimo avvio. */
+        @JavascriptInterface public void turn(final int n) {
+            getSharedPreferences("gioco", MODE_PRIVATE).edit().putInt("turn", n).apply();
+            ui(new Runnable() { @Override public void run() { orient(n); } });
+        }
         /** Tasto Esci: chiude il gioco e lo toglie dalle app recenti. */
         @JavascriptInterface public void exit() { ui(new Runnable() { @Override public void run() { finishAndRemoveTask(); } }); }
         /** Copia di record e scelte nelle preferenze dell'app: la memoria della pagina si scrive su disco con qualche secondo di ritardo. */
@@ -115,6 +121,11 @@ public class MainActivity extends Activity {
         if (opened != null) web.evaluateJavascript("window.apri && window.apri()", null);
     }
 
+    /** Automatico rispetta il blocco della rotazione di Android; le altre due scelte valgono anche col blocco attivo. */
+    private void orient(int n) {
+        setRequestedOrientation(n == 1 ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT : n == 2 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
+    }
+
     private void ui(Runnable r) { runOnUiThread(r); }
 
     private final Installer.Listener installs = new Installer.Listener() {
@@ -148,6 +159,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        orient(getSharedPreferences("gioco", MODE_PRIVATE).getInt("turn", 0));
         flow = Updates.flow(this);
         opened = getIntent().getStringExtra(Updates.EXTRA);
         if (state != null) opened = null;

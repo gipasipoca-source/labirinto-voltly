@@ -60,6 +60,15 @@ p{margin:0}
 @media(max-height:640px){#hero{display:none}#menu canvas{height:40px}h1{font-size:24px}}
 @media(max-height:540px){#ov{padding:8px}.dlg{padding:10px 14px}#menu canvas{height:20px}#menu.maps{gap:7px}#menu.maps button{padding:4px 0}#menu button{min-height:44px}#how{font-size:14px}}
 @media(max-height:560px){#menu{gap:10px}#how{gap:4px}#menu.maps button{padding:6px 4px}.dlg{gap:10px;padding:14px}#hero{display:none}}
+/* telefono in orizzontale: punteggi ai lati, labirinto al centro a tutta altezza, menu su più colonne */
+@media(orientation:landscape) and (max-height:540px){
+#app{position:relative;display:grid;grid-template:"score stage pause" auto "best stage bat" auto "lives stage lvl" auto ". stage ." minmax(0,1fr)/124px minmax(0,1fr) 124px;gap:8px;align-items:start}
+header{display:contents}#score{grid-area:score;padding-top:8px}#best,#pw{grid-area:best;justify-self:start;text-align:left}#lives{grid-area:lives}#pause{grid-area:pause}#bat{grid-area:bat;justify-self:end}#lvl{grid-area:lvl;text-align:right;white-space:normal;line-height:1.2}
+#stage{grid-area:stage;height:100%}#toast{inset:8px auto auto 8px;width:124px;min-height:112px;padding:6px 8px}
+#ov{padding:10px}.dlg{width:min(100%,600px)}#menu:not(.maps){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#menu:not(.maps) button{min-height:44px;padding:6px 4px}#menu:not(.maps) button.go{font-size:16px}#menu button:only-child,#menu:not(.maps) button.go:last-child:nth-child(odd){grid-column:1/-1}
+.dlg:has(.maps){width:min(100%,700px);padding:10px 14px}#menu.maps{grid-template-columns:repeat(5,minmax(0,1fr));letter-spacing:-1px}#menu.maps canvas{height:40px}#menu.few{grid-template-columns:repeat(3,minmax(0,1fr))}
+.dlg:has(#chart:not([hidden])){grid-template-columns:auto minmax(0,1fr);align-items:center}#chart{grid-area:1/1/span 3/span 1;height:min(76vh,320px);max-width:260px}.dlg:has(#chart:not([hidden])) #menu{grid-template-columns:1fr}
+#how{max-height:44vh}}
 </style>
 </head>
 <body>
@@ -138,7 +147,7 @@ function spr(map, col){
 }
 
 // ---- memoria del telefono: record, suono, comandi
-let mem = {best: 0, snd: 2, run: null, recs: [0, 0, 0, 0, 0], map: 0, whole: false, fp: false, tp: false, gv: 0, lang: 'auto', ver: '', fps: 60, vib: true, look: {c: 0, t: 0}, ach: {}, st: {foes: 0, maps: [], pows: []}, day: null, tips: []};
+let mem = {best: 0, snd: 2, run: null, recs: [0, 0, 0, 0, 0], map: 0, whole: false, fp: false, tp: false, gv: 0, turn: 0, lang: 'auto', ver: '', fps: 60, vib: true, look: {c: 0, t: 0}, ach: {}, st: {foes: 0, maps: [], pows: []}, day: null, tips: []};
 const app = window.app;
 let fresh = true;
 try { const m = app && app.load && app.load() || localStorage.getItem('labirinto-voltly');   // l'app tiene una copia sua, che resta anche se Android la chiude di colpo
@@ -801,7 +810,7 @@ function pix(map, col, pupil){ const c = spr(map, col), id = c; let v = sees.get
 const dim = (c, s) => ((((c & 0xff00ff) * s) >>> 8 & 0xff00ff) | (((c >>> 8 & 255) * s) & 0xff00)) >>> 0;
 const lit = z => Math.max(26, Math.min(256, 290 - z * (huge() ? 14 : 21))) | 0;
 // ---- terza persona: telecamera alta alle spalle della scintilla. Sta sopra i muri, che qui sono più bassi, quindi non ci sbatte mai contro nelle svolte
-const LOW = .5, HIGH = 2.3, BACK = 2.1;
+const LOW = .5, HIGH = 2.3; let BACK = 2.1;
 let zp = null, rowS = null;
 function land(W, H, F, HZ, px, py, dx, dy, floor, sets, fog){
   if (!zp || zp.length !== W * H){ zp = new Float32Array(W * H); } if (!rowS || rowS.length !== H * 6) rowS = new Float64Array(H * 6);
@@ -827,7 +836,7 @@ function land(W, H, F, HZ, px, py, dx, dy, floor, sets, fog){
 const inkC = new Map(); function rgb(c){ let v = inkC.get(c); if (v === undefined){ const e = document.createElement('canvas'); e.width = e.height = 1; const q = e.getContext('2d'); q.fillStyle = c; q.fillRect(0, 0, 1, 1); inkC.set(c, v = bits(e)[0]); } return v; }
 const HEROB = HEROA.map(m => m.map((r, y) => r.replace(/w/g, y > 6 ? 'b' : 'a')));      // di spalle non si vedono gli occhi
 function guide(W, H){                                       // giganti: pezzo di mappa già scoperto, bussola verso i puntini più vicini
-  const N = 27, n = Math.max(2, Math.min(3, W * .36 / N | 0)), S = N * n, MX = W - S - 6, MY = 6, t = tile(hero), ox = t[0] - (N >> 1), oy = t[1] - (N >> 1), r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
+  const N = 27, n = Math.max(2, Math.min(3, W * .36 / N | 0, H * .4 / N | 0)), S = N * n, MX = W - S - 6, MY = 6, t = tile(hero), ox = t[0] - (N >> 1), oy = t[1] - (N >> 1), r = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(Math.round(x), Math.round(y), w, h); };
   r(MX - 2, MY - 2, S + 4, S + 4, C.e); r(MX, MY, S, S, '#0b0a1f'); const x0 = Math.max(0, ox), y0 = Math.max(0, oy), x1 = Math.min(tc, ox + N), y1 = Math.min(tr, oy + N); g.globalAlpha = .9; g.drawImage(mini, x0, y0, x1 - x0, y1 - y0, MX + (x0 - ox) * n, MY + (y0 - oy) * n, (x1 - x0) * n, (y1 - y0) * n); g.globalAlpha = 1;
   const pin = (x, y, c) => { x -= ox; y -= oy; if (x < 0 || y < 0 || x >= N || y >= N) return; r(MX + x * n - 1, MY + y * n - 1, n + 2, n + 2, '#000'); r(MX + x * n, MY + y * n, n, n, c); };
   for (const e of foes) if (!e.eyes && e.wait <= 0 && dist(e.x, e.y, hero.x, hero.y) < 14 * TU) pin(...tile(e), e.scared ? SCARED[0] : FOEC[e.kind][0]); if (item) pin(item.hx, item.hy, C.v); pin(t[0], t[1], C.w); { const v = DIRS[face]; r(MX + (t[0] - ox + v[0]) * n, MY + (t[1] - oy + v[1]) * n, n, n, C.y); }
@@ -838,7 +847,8 @@ function guide(W, H){                                       // giganti: pezzo di
 function draw3(){
   const W = cv.width, H = cv.height; if (!img || img.width !== W || img.height !== H){ img = g.createImageData(W, H); buf = new Uint32Array(img.data.buffer); zb = new Float32Array(W); }
   if (!eye3 || eye3.stat !== stat) prep();
-  const jolt = shake > 0 && !calm.matches ? (Math.random() - .5) * shake * 40 : 0, T3 = third(), F = T3 ? Math.max(W / 1.5, H / 2.9) : Math.max(W / 1.8, H / 2.7), HZ = Math.round(H * (T3 ? .2 : .44) + jolt), E = T3 ? HIGH : EYE, dx = Math.cos(ang), dy = Math.sin(ang), FW = tc * T, FH = tr * T, {sky, wall: sets, floor, fog} = eye3, big = huge(), FAR = big ? 21 : 15;
+  const jolt = shake > 0 && !calm.matches ? (Math.random() - .5) * shake * 40 : 0, T3 = third(), flat = W > H * .8, F = T3 ? flat ? H * .68 : Math.max(W / 1.5, H / 2.9) : Math.max(W / 1.8, H / 2.7), HZ = Math.round(H * (T3 ? flat ? .14 : .2 : .44) + jolt), E = T3 ? HIGH : EYE, dx = Math.cos(ang), dy = Math.sin(ang), FW = tc * T, FH = tr * T, {sky, wall: sets, floor, fog} = eye3, big = huge(), FAR = big ? 21 : 15;
+  BACK = flat ? 3.1 : 2.1;                                 // in orizzontale la telecamera arretra, altrimenti la scintilla uscirebbe in basso
   let px = ((hero.x + hero.ox) / U + 4) / T, py = ((hero.y + hero.oy) / U + 4) / T, pull = .3;     // l'occhio sta un po' indietro, senza entrare nei muri
   const hx3 = px, hy3 = py; if (T3) pull = BACK; else while (pull > 0 && !open(Math.floor(px - dx * (pull + .08)), Math.floor(py - dy * (pull + .08)))) pull -= .04;
   px -= dx * Math.max(0, pull); py -= dy * Math.max(0, pull);
@@ -895,7 +905,7 @@ function draw3(){
   }
   // mappa piccola: chiare le strade ancora da mangiare
   if (big) guide(W, H); else {
-  const n = Math.max(2, Math.min(3, W * .36 / tc | 0)), MX = W - tc * n - 6, MY = 6;
+  const n = Math.max(2, Math.min(3, W * .36 / tc | 0, H * .5 / tr | 0)), MX = W - tc * n - 6, MY = 6;
   if (eye3.left !== left){ eye3.left = left; const s = eye3.mini.getContext('2d'); for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++){ s.fillStyle = wall[y][x] ? '#5a54b8' : haz[y][x] && dots[y][x] !== 2 ? HZC[haz[y][x].k] : dots[y][x] === 2 ? C.y : dots[y][x] ? '#1c6f8c' : '#0b0a1f'; s.fillRect(x, y, 1, 1); } }
   r(MX - 2, MY - 2, tc * n + 4, tr * n + 4, C.k); g.globalAlpha = .88; g.drawImage(eye3.mini, MX, MY, tc * n, tr * n); g.globalAlpha = 1;
   const pin = (e, c) => { const [x, y] = mid(e); r(MX + x * n - 2, MY + y * n - 2, 4, 4, '#000'); r(MX + x * n - 1.5, MY + y * n - 1.5, 3, 3, c); };
@@ -966,7 +976,7 @@ const FOES = () => [[...FOE.slice(0, 1).flatMap(f => [0, 1, 2, 3].map(i => spr(f
 const PWS = () => [POWS.map(k => spr(POW[k])), [L('Scudo: ti salva da un colpo', 'Shield: saves you from one hit'), L('Turbo: corri più veloce', 'Turbo: you run faster'), L('Calamita: attira i puntini vicini', 'Magnet: pulls in nearby dots'), L('Scarica: blocca tutti gli scarabei', 'Shock: freezes all the beetles')]];
 const HZS = () => { const t = TIPS(); return [Object.values(HAZ).map(k => hart(k, 0, CYCLE[k] ? 2 : 0, 0)), Object.values(HAZ).map(k => t[k])]; };
 // novità di questa versione, mostrate una volta dopo l'aggiornamento
-const NEWS = () => L('\u2022 In tutte le mappe la batteria è carica quando fai 10000 punti nel livello.\n\u2022 I puntini mangiati ricompaiono dopo un po\', lontano dalla scintilla: non si resta più bloccati.\n\u2022 Nella pausa vedi quanti punti mancano alla batteria, e la partita si salva anche a metà livello.\n\u2022 Dall\'alto, terza o prima persona in tutte le mappe: scegli in Opzioni.', '\u2022 On every map the battery is full once you score 10000 points in the level.\n\u2022 Eaten dots come back after a while, away from the spark, so you can no longer get stuck.\n\u2022 The pause screen shows how charged the battery is, and games are saved mid-level too.\n\u2022 Top, third or first person on every map: choose in Options.');
+const NEWS = () => L('\u2022 Ora si gioca sia in verticale sia in orizzontale: basta girare il telefono.\n\u2022 Se girando il telefono non succede nulla, la rotazione di Android è bloccata: scegli il verso in Opzioni, alla voce Schermo.', '\u2022 Play in portrait or landscape: just turn the phone.\n\u2022 If nothing happens when you turn it, Android rotation is locked: pick a direction in Options, under Screen.');
 // ---- aggiornamenti: solo nell'app Android, che fa la richiesta a GitHub, lo scaricamento e i controlli
 function upd(){ try { return JSON.parse(app.state(lang)); } catch (x) { return null; } }
 const DLERR = {network: ['Connessione assente o interrotta.', 'No connection, or it was interrupted.'], space: ['Spazio insufficiente sul telefono.', 'Not enough space on the phone.'], rate: ['GitHub ha ricevuto troppe richieste. Riprova più tardi.', 'GitHub got too many requests. Try again later.'], missing: ['In questa versione non c\'è un file da scaricare.', 'This version has no file to download.'],
@@ -1013,6 +1023,7 @@ const VIEWS = {
     [SND()[mem.snd], () => { mem.snd = (mem.snd + 2) % 3; save(); show('opt', sel); }],
     (mode === 'demo' || !huge()) && [L('Vista: ', 'View: ') + L(...VIEW[smallView()]), () => { const v = {close: 'third', third: 'first', first: 'whole', whole: 'close'}[smallView()]; mem.fp = v === 'third' || v === 'first'; mem.tp = v === 'third'; mem.whole = v === 'whole'; save(); speak(); fit(); show('opt', sel); }],
     (mode === 'demo' || huge()) && [(mode === 'demo' ? L('Giganti: ', 'Giant maps: ') : L('Vista: ', 'View: ')) + L(...VIEW[GIANT[mem.gv] || 'third']), () => { mem.gv = (mem.gv + 1) % 4; save(); fit(); show('opt', sel); }],
+    app && app.turn && [L('Schermo: ', 'Screen: ') + [L('ruota da solo', 'auto-rotate'), L('verticale', 'portrait'), L('orizzontale', 'landscape')][mem.turn], () => { mem.turn = (mem.turn + 1) % 3; save(); app.turn(mem.turn); show('opt', sel); }],
     [L('Fluidità: ', 'Frame rate: ') + mem.fps + ' fps', () => { mem.fps = {30: 60, 60: 120}[mem.fps] || 30; save(); pace(); show('opt', sel); }, 0, mem.fps === 120 ? hz() : ''],
     [mem.lang === 'auto' ? L('Lingua: automatica', 'Language: automatic') : L('Lingua: italiano', 'Language: English'), () => { mem.lang = {auto: 'it', it: 'en', en: 'auto'}[mem.lang] || 'auto'; save(); speak(); show('opt', sel); }],
     canBuzz && [L('Vibrazione: ', 'Vibration: ') + (mem.vib ? L('sì', 'on') : L('no', 'off')), () => { mem.vib = !mem.vib; save(); if (mem.vib) try { app && app.buzz ? app.buzz(40) : navigator.vibrate(40); } catch (x) {} show('opt', sel); }],
@@ -1123,7 +1134,8 @@ function boot(d){
   speak();
   if (d && d.level > 0 && d.lives > 0){ map = MAPS[d.map] ? d.map : 0; level = d.level | 0; score = d.score | 0; lives = d.lives | 0; extra = !!d.extra; day = d.day || null; old = rec(); mode = 'ready'; build(); pause(); }
   else { build(); show('menu'); }
-  const size = new ResizeObserver(() => { fit(); }); size.observe($('stage'));
+  let flip = innerWidth > innerHeight;                     // telefono girato durante la partita: un attimo di pausa per ritrovarsi
+  const size = new ResizeObserver(() => { fit(); const f = innerWidth > innerHeight; if (f !== flip){ flip = f; if (mode === 'play') ready(); $('ov').style.touchAction = $('ov').scrollHeight > $('ov').clientHeight + 1 ? 'pan-y' : 'none'; } }); size.observe($('stage'));
   pace(); window.apri(); requestAnimationFrame(frame);
 }
 const hot = window.claude?.hot;
