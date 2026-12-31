@@ -201,7 +201,7 @@ function music(dt){
   if (S.amb && (ambDue -= dt) <= 0){ AMB[S.amb](); ambDue = S.amb === 'rain' ? 2.2 : 2.5 + Math.random() * 4; }
   if ((due -= dt) > 0) return;
   if (power > 0){ due = .1; beep(beat & 1 ? 520 : 390, beat & 1 ? 390 : 520, .09, 'triangle', .05); beat++; return; }
-  due = S.t * (1 - .3 * (1 - left / total));
+  due = S.t * (1 - .3 * charged());
   const b = S.b[(beat >> 3) % 8], a = S.a[beat % S.a.length], d = S.d[beat % 8];
   if (beat % 4 === 0) beep(b, b, due * 2.4, 'triangle', .11);
   if (a) beep(b * a, b * a, due * (S.w === 'sine' ? 1.8 : .8), S.w, S.w === 'sine' ? .03 : S.w === 'triangle' ? .03 : .011);
@@ -212,6 +212,14 @@ function wake(){ try { ac = ac || new (window.AudioContext || window.webkitAudio
 
 // ---- stato
 let mode = 'demo', prev = 'play', level = 1, score = 0, lives = 3, extra = false, map = MAPS[mem.map] ? mem.map : 0, tc = 23, tr = 31, K = 4, cam = {x: 0, y: 0}, wall = [], dots = [], left = 0, total = 1, waka = 0;
+// la batteria si carica con i punti fatti nel livello; i puntini mangiati ricompaiono lontano dalla scintilla, così non finiscono mai
+const GOAL = 10000; let base = 0, clk = 0, gone = [], grown = [], growT = 0, ate = 0;
+const gain = () => Math.max(0, score - base), charged = () => mode === 'demo' ? 1 - left / total : Math.min(1, gain() / GOAL);
+function regrow(dt){
+  clk += dt; if (mode !== 'play' || (growT -= dt) > 0 || !gone.length) return; growT = .1;
+  const few = left < total * .3, wait = huge() ? 60 : 25, t = tile(hero), room = huge() ? 12 : 7;
+  for (let i = 0, n = 0; i < gone.length && n < 3; i++){ const [x, y, at] = gone[i]; if (!few && clk - at < wait) break;
+    if (dist(x, y, t[0], t[1]) < room) continue; gone.splice(i--, 1); n++; if (dots[y][x]) continue; dots[y][x] = grown[y][x]; left++; if (huge() && known[y * tc + x]) speck(x, y); } }
 let hero, foes = [], want = null, power = 0, chain = 0, note = '', time = 0, hold = 0, flash = 0, bonus = null, given = 0, back = [], parts = [], pops = [], stat = null, rnd = Math.random;
 const seed = s => { let a = s >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const wrap = x => (x + tc) % tc, open = (x, y) => y >= 0 && y < tr && !wall[y][wrap(x)];
@@ -311,7 +319,7 @@ function build(){
   if (!huge()){ cells = []; dots = wall.map((r, y) => r.map((w, x) => w || MAPS[map].g === 'rocks' && (x + y) & 1 ? 0 : 1)); dots[hero.hy][hero.hx] = 0;
   used.clear(); bolts = []; for (const [x, y] of [[1, 1], [tc - 2, 1], [1, tr - 2], [tc - 2, tr - 2], [tc * .2, tr / 2], [tc * .8, tr / 2]]){ const b = near(x, y); dots[b[1]][b[0]] = 2; bolts.push(b); } }
   lay(); hurt = false; nextItem = 0; bossBolt = 0;
-  left = total = huge() ? cells.length : dots.flat().filter(Boolean).length; given = 0; charge = 0; rings = []; bonus = null;
+  left = total = huge() ? cells.length : dots.flat().filter(Boolean).length; given = 0; charge = 0; rings = []; bonus = null; base = score; clk = 0; gone = []; ate = 0; grown = dots.map(r => r.slice());
   // distanza di ogni casella dalla tana: gli occhi tornano a casa da qui
   const den = foes[0]; back = wall.map(r => r.map(() => 1e6)); back[den.hy][den.hx] = 0;
   for (let q = [[den.hx, den.hy]], i = 0; i < q.length; i++) for (const v of DIRS){ const x = wrap(q[i][0] + v[0]), y = q[i][1] + v[1]; if (open(x, y) && back[y][x] === 1e6){ back[y][x] = back[q[i][1]][q[i][0]] + 1; q.push([x, y]); } }
@@ -430,7 +438,8 @@ function shieldHit(e){                                     // lo scudo para un c
 function lose(){ mode = 'dying'; hold = 1.4; lives--; hurt = true; save(); buzz(220); spark(hero, skin()[0], 40, 70); beep(700, 60, .9, 'sawtooth', .06); hiss(.5, 1200, 80, .14); ring(hero, '#ff6b6b', 60); shake = .35; hud(); }
 function levelUp(boss){
   mode = 'clear'; hold = 2.2; add(boss ? 2000 + level * 200 : level * 500); say(boss ? L('Boss sconfitto!', 'Boss defeated!') : L('Carica!', 'Charged!')); tune([523, 659, 784, 1047, 784, 1047], .11); hud();
-  win('full'); if (!hurt) win('clean'); if (day) win('day'); if (huge()) win('huge'); if (level >= 10) win('l10'); }
+  win('full'); if (!hurt) win('clean'); if (day) win('day'); if (huge()) win('huge'); if (level >= 10) win('l10');
+  mem.run = {map, level: level + 1, score, base: score, lives, extra, day, got: []}; save(); }
 function grab(k){
   add(100); pop(hero, {shield: L('Scudo', 'Shield'), turbo: 'Turbo', magnet: L('Calamita', 'Magnet'), shock: L('Scarica', 'Shock')}[k]); buzz(25); tune([440, 660, 880], .06); ring(hero, C.w, 26);
   if (!mem.st.pows.includes(k)) mem.st.pows.push(k); if (mem.st.pows.length === 4) win('pows');
@@ -447,7 +456,7 @@ function extras(dt){                                       // tutto quello che s
   if (item && (item.t -= dt) <= 0) item = null;
   if (huge()){ around(); if (!item && (dropT -= dt) <= 0){ dropT = 25; drop(); }
     if (wall.bio){ if ((ambush -= dt) <= 0){ ambush = 35 + Math.random() * 30; surprise(); } for (const e of foes) if (e.life) e.life = Math.max(.001, e.life - dt); if (foes.some(e => e.life && e.life <= .001 || e.life && e.eyes && !(e.boss && e.hp > 0))) { foes = foes.filter(e => !(e.life && (e.life <= .001 || e.eyes && !(e.boss && e.hp > 0)))); hud(); } } }
-  if (!huge() && !item && 1 - left / total > .1 + nextItem * .19 && nextItem < 5){ nextItem++; drop(); }
+  if (!huge() && !item && charged() > .05 + nextItem * .1 && nextItem < 9){ nextItem++; drop(); }
   if (isBoss() && !bolts.some(b => dots[b[1]][b[0]] === 2) && power <= 0 && (bossBolt += dt) > 4){ bossBolt = 0; const b = bolts[Math.floor(Math.random() * bolts.length)]; if (!dots[b[1]][b[0]]) left++; dots[b[1]][b[0]] = 2; beep(300, 900, .2, 'triangle', .05); }
   if (magnet > 0 && (pullIn -= dt) <= 0){ pullIn = .05; const t = tile(hero); let b = null, m = 3.3; for (let y = t[1] - 3; y <= t[1] + 3; y++) for (let x = t[0] - 3; x <= t[0] + 3; x++) if ((dots[y] || [])[wrap(x)] === 1){ const d = Math.hypot(x - t[0], y - t[1]); if (d < m){ m = d; b = [wrap(x), y]; } }
     if (b){ const ux = t[0] - b[0], uy = t[1] - b[1]; parts.push({x: b[0] * T + 4, y: b[1] * T + 4, vx: ux * T / .15, vy: uy * T / .15, t: .15, col: C.dot}); take(b[0], b[1]); if (mode !== 'play') return; } }
@@ -463,7 +472,7 @@ const inLine = (t, h) => { if (t[0] !== h[0] && t[1] !== h[1] || dist(...t, ...h
 
 // ---- mappe giganti: regole di sempre, con i puntini a gruppi; la mappa si scopre camminando
 const huge = () => !!MAPS[map].huge, BIO = [7, 7, 2, 9, 10, 8], BIOC = ['#2f6a34', '#1c4a26', '#3a3450', '#8a6430', '#5a86b0', '#5a2418'], BIOH = ['mud', 'mud', 'boost', 'spike', 'ice', 'lava'], BIOA = [0, 'flies', 0, 'dust', 'snow', 'embers'];
-let known = null, mini = null, cells = [], got = [], lastT = -1, dropT = 0, ambush = 0;
+let known = null, mini = null, cells = [], lastT = -1, dropT = 0, ambush = 0;
 function world(w, tc, tr, rnd){                            // mondo aperto: sei ambienti, ostacoli sparsi e mai attaccati tra loro
   const int = n => Math.floor(rnd() * n), kinds = [0, 1, 3, 4, 5, 1, 0, 2], cs = []; for (let i = kinds.length - 1; i > 0; i--){ const j = int(i + 1); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; } kinds.splice(4, 0, 2);
   for (let i = 0; i < 9; i++) cs.push([(i % 3 + .5) * tc / 3 + int(17) - 8, ((i / 3 | 0) + .5) * tr / 3 + int(17) - 8, kinds[i]]);
@@ -485,7 +494,7 @@ function scatter(){                                        // scie di puntini, f
   for (let i = 0, n = wall.bio ? 80 : 70; i < n; i++){ let c = far(put, 5), v = DIRS[Math.floor(rnd() * 4)]; for (let k = 0; k < 10; k++){ if (!dots[c[1]][c[0]] && (c[0] !== hero.hx || c[1] !== hero.hy)){ dots[c[1]][c[0]] = 1; cells.push(c); } const o = DIRS.filter(q => !(q[0] === -v[0] && q[1] === -v[1]) && c[0] + q[0] > 0 && c[0] + q[0] < tc - 1 && open(c[0] + q[0], c[1] + q[1])); if (!o.length) break; v = o.includes(v) && rnd() < .8 ? v : o[Math.floor(rnd() * o.length)]; c = [c[0] + v[0], c[1] + v[1]]; } }
   const l2 = [[hero.hx, hero.hy]]; for (let i = 0; i < 18; i++){ const c = far(l2, 6); dots[c[1]][c[0]] = 2; bolts.push(c); cells.push(c); }
   const l3 = [[hero.hx, hero.hy]], boss = isBoss(); foes = Array.from({length: wall.bio ? 5 + Math.min(4, level) : Math.min(16, 9 + level)}, (_, i) => { const h = far(l3, 6); return {hx: h[0], hy: h[1], kind: boss && !i ? 4 : i % 4, boss: boss && !i, hp: 3}; });
-  known = new Uint8Array(tc * tr); mini = document.createElement('canvas'); mini.width = tc; mini.height = tr; const s = mini.getContext('2d'); s.fillStyle = '#0b0a1f'; s.fillRect(0, 0, tc, tr); got = []; lastT = -1; dropT = 20; ambush = 25;
+  known = new Uint8Array(tc * tr); mini = document.createElement('canvas'); mini.width = tc; mini.height = tr; const s = mini.getContext('2d'); s.fillStyle = '#0b0a1f'; s.fillRect(0, 0, tc, tr); lastT = -1; dropT = 20; ambush = 25;
 }
 function speck(x, y){ const h = haz[y][x], v = dots[y][x], s = mini.getContext('2d'), b = wall.bio && wall.bio[y * tc + x]; s.fillStyle = v === 2 ? C.y : v ? C.dot : wall[y][x] ? (wall.bio ? BIOC[b] : '#5a54b8') : h ? HZC[h.k] : wall.bio ? '#161336' : '#26235f'; s.fillRect(x, y, 1, 1); }
 function reveal(x, y){ if (y < 0 || y >= tr) return; x = wrap(x); const i = y * tc + x; if (!known[i]){ known[i] = 1; speck(x, y); } }
@@ -577,15 +586,15 @@ function eat(){
 }
 function take(x, y){
   const v = dots[y][x]; if (!v) return;
-  dots[y][x] = 0; left--; if (huge()){ speck(x, y); got.push(cells.findIndex(c => c[0] === x && c[1] === y)); if (left && got.length % 15 === 0 && mode === 'play') keep(got); }
+  dots[y][x] = 0; left--; if (huge()) speck(x, y); if (mode !== 'demo'){ if (grown[y][x]) gone.push([x, y, clk]); if (++ate % 15 === 0 && mode === 'play') keep(); }
   if (v === 1){ add(10); waka ^= 1; const q = 1 + (map % 5) * .12; beep((waka ? 330 : 440) * q, (waka ? 440 : 330) * q, .05, SONGS[map].w === 'sine' ? 'triangle' : 'square', .03); if (waka) spark(hero, C.dot, 2, 22); }
   else { add(50); power = Math.max(2.5, 7.5 - level * .5); chain = 0; flash = .15; beep(180, 900, .35, 'sawtooth', .04); hiss(.7, 900, 90, .16); ring(hero, C.y, 46); spark(hero, C.y, 14, 60);
     for (const e of foes) if (!e.eyes && e.wait <= 0){ e.scared = true; } buzz(25); }
-  const done = 1 - left / total, quarter = Math.floor(done * 4);
-  if (quarter > charge && left){ charge = quarter; beep(660, 660, .07, 'triangle', .06); beep(880 + quarter * 110, 880 + quarter * 110, .12, 'triangle', .06, .08); ring(hero, C.g, 20); }
+  const done = charged(), quarter = Math.floor(done * 4);
+  if (quarter > charge && done < 1){ charge = quarter; beep(660, 660, .07, 'triangle', .06); beep(880 + quarter * 110, 880 + quarter * 110, .12, 'triangle', .06, .08); ring(hero, C.g, 20); }
   if (done > (given ? .75 : .4) && given < 2){ given++; bonus = {hx: hero.hx, hy: hero.hy, x: hero.hx * TU, y: hero.hy * TU, t: 9}; if (huge()){ const h = item; drop(); if (item !== h){ Object.assign(bonus, {hx: item.hx, hy: item.hy, x: item.x, y: item.y, t: 14}); item = h; } } }
   hud();
-  if (!left) if (mode === 'demo') build(); else levelUp(false);
+  if (!left && mode === 'demo') build();
 }
 function step(dt){
   if (shake > 0) shake -= dt; for (const q of rings) q.t += dt * 2.2; if (rings.length) rings = rings.filter(q => q.t < 1);
@@ -595,7 +604,8 @@ function step(dt){
   if (mode === 'ready'){ if ((hold -= dt) <= 0){ mode = 'play'; say(''); } return; }
   if (mode === 'clear'){ if ((hold -= dt) <= 0){ level++; build(); keep(); ready(); } return; }
   if (mode === 'dying'){ if ((hold -= dt) <= 0){ if (lives > 0){ if (mem.run){ mem.run.lives = lives; save(); } if (huge()){ [hero.hx, hero.hy] = tile(hero); place(); safe = 4; } else place(); ready(); hud(); } else over(); } return; }
-  time += dt;
+  if (mode === 'play' && gain() >= GOAL){ levelUp(false); return; }   // un solo punto in cui il livello finisce, da qualunque parte arrivino i punti
+  time += dt; regrow(dt);
   if (power > 0 && (power -= dt) <= 0) for (const e of foes) e.scared = false;
   if (bonus && (bonus.t -= dt) <= 0) bonus = null;
   const up = Math.min(8, level - 1);
@@ -920,12 +930,11 @@ function draw(){
   for (const p of parts) box(p.x, p.y, 1.5, 1.5, p.col);
   g.font = Math.max(1, Math.floor(K * .6)) * 8 + 'px VoltlyPixel,monospace'; g.textAlign = 'center';
   for (const p of pops){ const x = Math.max(12, Math.min(tc * T - 12, p.x + 4)) * K, y = p.y * K; g.fillStyle = '#000'; g.fillText(p.s, x + 2, y + 2); g.fillStyle = C.w; g.fillText(p.s, x, y); }
-  // al bordo dello schermo: dove sono gli scarabei vicini e, alla fine, gli ultimi puntini
+  // al bordo dello schermo: dove sono gli scarabei vicini
   const edge = (x, y, col, n) => { if (x > cam.x - 2 && x < cam.x + vw + 2 && y > cam.y - 2 && y < cam.y + vh + 2) return; const a = Math.max(cam.x + 1, Math.min(cam.x + vw - n - 1, x - n / 2)), b = Math.max(cam.y + 1, Math.min(cam.y + vh - n - 1, y - n / 2)); box(a - .5, b - .5, n + 1, n + 1, '#000'); box(a, b, n, n, col); };
   if (mode === 'play' || mode === 'ready'){
     for (const e of foes) if (!e.eyes && e.wait <= 0 && dist(e.x, e.y, hero.x, hero.y) < 14 * TU) edge(e.x / U + 4, e.y / U + 4, e.scared ? SCARED[0] : FOEC[e.kind][0], 5);
     if (huge()){ const q = nearest(); if (q) edge(q[0] * T + 4, q[1] * T + 4, C.g, 7); }
-    else if (left <= 25) for (let y = 0; y < tr; y++) for (let x = 0; x < tc; x++) if (dots[y][x]) edge(x * T + 4, y * T + 4, C.dot, 3);
   }
 }
 let shown = -1, charge = 0, rings = [], shake = 0;
@@ -936,28 +945,28 @@ function hud(){
   const l = $('lives').getContext('2d'); l.clearRect(0, 0, 60, 12); for (let i = 0; i < Math.min(4, lives); i++) l.drawImage(spr(HEROA[0], COLORS[mem.look.c][2] ? COLORS[mem.look.c].slice(2) : RAIN[(i * 4) % 12]), i * 14, 0);
   l.canvas.setAttribute('aria-label', L('Vite: ', 'Lives: ') + lives);
   // la batteria di Voltly: dieci segmenti, rossa, gialla e verde, si carica con i puntini
-  const n = Math.floor((1 - left / total) * 10); if (n === shown) return; shown = n;
+  const n = Math.floor(charged() * 10); if (n === shown) return; shown = n;
   const b = $('bat').getContext('2d'), px = (x, y, w, h, c) => { b.fillStyle = c; b.fillRect(x, y, w, h); };
   const t = n <= 2 ? ['#ff8a8a', '#ff4d4d', '#b01e2a'] : n <= 5 ? ['#fff08a', '#ffd23f', '#c9930a'] : ['#9dffb0', '#3ddc57', '#1e9e3a'];
   b.clearRect(0, 0, 60, 19); px(2, 2, 53, 15, C.e); px(1, 3, 55, 13, C.e); px(56, 6, 3, 7, C.e); px(3, 4, 51, 11, '#0b0a1f');
   for (let i = 0; i < 10; i++){ const x = 4 + i * 5, c = i < n ? t : ['#34307a', '#26235f', '#1b1946']; px(x, 5, 4, 9, c[1]); px(x, 5, 4, 1, c[0]); px(x, 12, 4, 2, c[2]); }
-  $('bat').setAttribute('aria-label', L('Batteria: ', 'Battery: ') + Math.floor((1 - left / total) * 100) + '%');
+  $('bat').setAttribute('aria-label', L('Batteria: ', 'Battery: ') + Math.floor(charged() * 100) + '%');
 }
 
 // ---- schermate
 function say(s){ note = s; hud(); }              // gli avvisi stanno in alto, mai sopra il labirinto
 function ready(){ mode = 'ready'; hold = 1; say(foes[0].boss ? 'Boss!' : L('Pronti!', 'Ready!'));
   if (foes[0].boss && foes[0].hp === 3 && !hurt) toast(L('Arriva il boss! Colpiscilo 3 volte: prendi un fulmine e toccalo', 'Boss level! Hit it 3 times: take a bolt, then touch it'));
-  else if (huge()){ if (!mem.tips.includes(map)){ if (!mem.tips.some(q => q >= SMALL)) toast(L('Mangia tutti i puntini: la freccia verde indica i più vicini', 'Eat all the dots: the green arrow points to the nearest ones')); if (fp() && !mem.tips.some(q => q >= SMALL)) toast(L('Scorri su per andare avanti, ai lati per girare, giù per tornare', 'Swipe up to go ahead, sideways to turn, down to turn back')); mem.tips.push(map); } }
+  else if (huge()){ if (!mem.tips.includes(map)){ if (!mem.tips.some(q => q >= SMALL)) toast(L('Fai 10000 punti: la freccia verde indica i puntini più vicini', 'Score 10000 points: the green arrow shows the nearest dots')); if (fp() && !mem.tips.some(q => q >= SMALL)) toast(L('Scorri su per andare avanti, ai lati per girare, giù per tornare', 'Swipe up to go ahead, sideways to turn, down to turn back')); mem.tips.push(map); } }
   else if (HAZ[map] && !mem.tips.includes(map)){ mem.tips.push(map); toast(TIPS()[HAZ[map]]); } }
 const SND = () => [L('Suoni: no', 'Sound: off'), L('Suoni: solo effetti', 'Sound: effects only'), L('Suoni e musica', 'Sound and music')];
 const mapName = i => (MAPS[i] || MAPS[0])[lang], back0 = () => [L('Indietro', 'Back'), goBack, 1];
-const HOW = () => [[me(0), spr(DOT), spr(FOE[0], FOEC[1]), spr(BOLT), spr(CELL)], [mem.fp ? L('Scorri: su avanti, a destra o a sinistra giri, giù torni indietro', 'Swipe: up goes ahead, left or right turns, down turns back') : L('Scorri il dito per guidare la scintilla', 'Swipe to steer the spark'), L('Mangia i puntini e carica la batteria al 100%', 'Eat the dots and charge the battery to 100%'), L('Scappa dagli scarabei', 'Run away from the beetles'), L('Col fulmine li mangi tu, per qualche secondo', 'With a bolt you can eat them for a few seconds'), L('Le pile che compaiono valgono punti extra', 'The batteries that appear are worth extra points')]];
+const HOW = () => [[me(0), spr(DOT), spr(FOE[0], FOEC[1]), spr(BOLT), spr(CELL)], [mem.fp ? L('Scorri: su avanti, a destra o a sinistra giri, giù torni indietro', 'Swipe: up goes ahead, left or right turns, down turns back') : L('Scorri il dito per guidare la scintilla', 'Swipe to steer the spark'), L('Mangia i puntini: a 10000 punti la batteria è carica e passi di livello', 'Eat the dots: at 10000 points the battery is full and you move up a level'), L('Scappa dagli scarabei', 'Run away from the beetles'), L('Col fulmine li mangi tu, per qualche secondo', 'With a bolt you can eat them for a few seconds'), L('Le pile che compaiono valgono punti extra', 'The batteries that appear are worth extra points')]];
 const FOES = () => [[...FOE.slice(0, 1).flatMap(f => [0, 1, 2, 3].map(i => spr(f, FOEC[i]))), spr(BOSS[0], FOEC[4])], [L('Cacciatore: ti segue sempre', 'Hunter: always follows you'), L('Furbo: prova a tagliarti la strada', 'Sly: tries to cut you off'), L('Guardiano: sta vicino ai fulmini', 'Guard: stays near the bolts'), L('Scattista: se ti vede, corre', 'Sprinter: dashes when it sees you'), L('Boss: ogni 5 livelli. Prendi un fulmine e toccalo, 3 volte', 'Boss: every 5 levels. Take a bolt and touch it, 3 times')]];
 const PWS = () => [POWS.map(k => spr(POW[k])), [L('Scudo: ti salva da un colpo', 'Shield: saves you from one hit'), L('Turbo: corri più veloce', 'Turbo: you run faster'), L('Calamita: attira i puntini vicini', 'Magnet: pulls in nearby dots'), L('Scarica: blocca tutti gli scarabei', 'Shock: freezes all the beetles')]];
 const HZS = () => { const t = TIPS(); return [Object.values(HAZ).map(k => hart(k, 0, CYCLE[k] ? 2 : 0, 0)), Object.values(HAZ).map(k => t[k])]; };
 // novità di questa versione, mostrate una volta dopo l'aggiornamento
-const NEWS = () => L('\u2022 Nuova vista in terza persona, con la telecamera alle spalle della scintilla.\n\u2022 Tre viste in tutte le mappe, giganti comprese: dall\'alto, terza e prima persona. Si cambiano in Opzioni, anche durante la pausa.\n\u2022 Le mappe giganti partono in terza persona.', '\u2022 New third-person view, with the camera behind the spark.\n\u2022 Three views on every map, giants included: top, third and first person. Change them in Options, even while paused.\n\u2022 Giant maps start in third person.');
+const NEWS = () => L('\u2022 In tutte le mappe la batteria è carica quando fai 10000 punti nel livello.\n\u2022 I puntini mangiati ricompaiono dopo un po\', lontano dalla scintilla: non si resta più bloccati.\n\u2022 Nella pausa vedi quanti punti mancano alla batteria, e la partita si salva anche a metà livello.\n\u2022 Dall\'alto, terza o prima persona in tutte le mappe: scegli in Opzioni.', '\u2022 On every map the battery is full once you score 10000 points in the level.\n\u2022 Eaten dots come back after a while, away from the spark, so you can no longer get stuck.\n\u2022 The pause screen shows how charged the battery is, and games are saved mid-level too.\n\u2022 Top, third or first person on every map: choose in Options.');
 // ---- aggiornamenti: solo nell'app Android, che fa la richiesta a GitHub, lo scaricamento e i controlli
 function upd(){ try { return JSON.parse(app.state(lang)); } catch (x) { return null; } }
 const DLERR = {network: ['Connessione assente o interrotta.', 'No connection, or it was interrupted.'], space: ['Spazio insufficiente sul telefono.', 'Not enough space on the phone.'], rate: ['GitHub ha ricevuto troppe richieste. Riprova più tardi.', 'GitHub got too many requests. Try again later.'], missing: ['In questa versione non c\'è un file da scaricare.', 'This version has no file to download.'],
@@ -1008,7 +1017,7 @@ const VIEWS = {
     [mem.lang === 'auto' ? L('Lingua: automatica', 'Language: automatic') : L('Lingua: italiano', 'Language: English'), () => { mem.lang = {auto: 'it', it: 'en', en: 'auto'}[mem.lang] || 'auto'; save(); speak(); show('opt', sel); }],
     canBuzz && [L('Vibrazione: ', 'Vibration: ') + (mem.vib ? L('sì', 'on') : L('no', 'off')), () => { mem.vib = !mem.vib; save(); if (mem.vib) try { app && app.buzz ? app.buzz(40) : navigator.vibrate(40); } catch (x) {} show('opt', sel); }],
     app && [L('Aggiornamenti', 'Updates'), () => show('upd')], back0()]}),
-  pause: () => ({ttl: L('Pausa', 'Paused'), chart: huge(), txt: (day ? L('Sfida del giorno: ', 'Daily maze: ') : '') + mapName(map) + L(', livello ', ', level ') + level + ', ' + score + L(' punti', ' points'), items: [[L('Continua', 'Continue'), unpause, 1], [L('Opzioni', 'Options'), () => show('opt')], [L('Menu principale', 'Main menu'), home]]}),
+  pause: () => ({ttl: L('Pausa', 'Paused'), chart: huge(), txt: (day ? L('Sfida del giorno: ', 'Daily maze: ') : '') + mapName(map) + L(', livello ', ', level ') + level + ', ' + score + L(' punti', ' points') + '\n' + L('Batteria: ', 'Battery: ') + Math.min(GOAL, gain()) + L(' su ', ' of ') + GOAL, items: [[L('Continua', 'Continue'), unpause, 1], [L('Opzioni', 'Options'), () => show('opt')], [L('Menu principale', 'Main menu'), home]]}),
   over: () => ({ttl: L('Batteria scarica', 'Battery empty'), txt: score > old && score > 0 ? L('Nuovo record: ', 'New record: ') + score + L(' punti!', ' points!') : score + L(' punti, livello ', ' points, level ') + level + '. Record: ' + rec() + '.', items: [[L('Riprova', 'Try again'), () => start(map, day && today()), 1], [L('Cambia mappa', 'Change map'), () => show(huge() ? 'huge' : 'maps')], [L('Menu principale', 'Main menu'), home]]})
 };
 function speak(){
@@ -1038,16 +1047,17 @@ function show(v, keepSel = -1){
 const hide = () => { $('ov').hidden = true; sel = -1; };
 const goBack = () => show(view === 'upd' && from1 === 'opt' ? 'opt' : from0);
 function mark(i){ if (i !== sel && i >= 0) tick(520); sel = i; [...$('menu').children].forEach((b, j) => b.classList.toggle('sel', i === j)); }
-function keep(g){ mem.run = {map, level, score, lives, extra, day, got: g ? g.slice() : []}; save(); }
+function keep(){ const got = []; if (huge()) cells.forEach((c, i) => { if (!dots[c[1]][c[0]]) got.push(i); }); mem.run = {map, level, score, base, lives, extra, day, got}; save(); }
 function start(m, d = null){ hide(); said.length = 0; day = d; map = m; if (!d && m < SMALL) mem.map = m; if (!mem.st.maps.includes(m)) mem.st.maps.push(m); old = rec(); level = 1; score = 0; lives = 3; extra = false; mode = 'ready'; build(); keep(); ready(); tune([392, 523, 659, 784], .12); if (mem.st.maps.length >= 5) win('maps'); }
-function resume(){ hide(); map = MAPS[mem.run.map] ? mem.run.map : 0; day = mem.run.day || null; old = rec(); ({level, score, lives, extra} = mem.run); mode = 'ready'; build();
-  if (huge()) for (const i of mem.run.got || []) if (cells[i]){ dots[cells[i][1]][cells[i][0]] = 0; got.push(i); left--; for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) reveal(cells[i][0] + x, cells[i][1] + y); } hud();
+function resume(){ hide(); map = MAPS[mem.run.map] ? mem.run.map : 0; day = mem.run.day || null; old = rec(); ({level, score, lives, extra} = mem.run); mode = 'ready'; build(); const eaten = [...new Set(mem.run.got || [])];
+  base = mem.run.base ?? Math.max(0, score - 10 * eaten.length);   // partite salvate prima della 2.1: contano i puntini già mangiati
+  if (huge()) for (const i of eaten) if (cells[i]){ const [x0, y0] = cells[i]; if (!dots[y0][x0]) continue; dots[y0][x0] = 0; gone.push([x0, y0, 0]); left--; for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) reveal(cells[i][0] + x, cells[i][1] + y); } hud();
   ready(); tune([392, 523, 659, 784], .12); }
 function home(){ mode = 'demo'; day = null; map = MAPS[mem.map] ? mem.map : 0; level = 1; score = 0; lives = 3; note = ''; build(); show('menu'); }
 function unpause(){ hide(); mode = prev; if (mode === 'play' || mode === 'ready') ready(); }
 let old = 0;
 function over(){ mode = 'over'; mem.run = null; save(); show('over'); }
-function pause(){ if (!['play', 'ready', 'dying', 'clear'].includes(mode)) return; if (huge() && left && lives > 0) keep(got); save(); prev = mode; mode = 'pause'; show('pause'); }
+function pause(){ if (!['play', 'ready', 'dying', 'clear'].includes(mode)) return; if (mode !== 'clear' && lives > 0) keep(); save(); prev = mode; mode = 'pause'; show('pause'); }
 $('pause').onclick = () => { pause(); };
 window.pausa = pause;                                   // l'app Android va in secondo piano
 window.indietro = () => {                               // tasto Indietro dell'app Android: false = esci
