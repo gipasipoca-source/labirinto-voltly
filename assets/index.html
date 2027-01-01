@@ -850,7 +850,7 @@ function guide(W, H){                                       // giganti: pezzo di
 function draw3(){
   const W = cv.width, H = cv.height; if (!img || img.width !== W || img.height !== H){ img = g.createImageData(W, H); buf = new Uint32Array(img.data.buffer); zb = new Float32Array(W); }
   if (!eye3 || eye3.stat !== stat) prep();
-  const jolt = shake > 0 && !calm.matches ? (Math.random() - .5) * shake * 40 : 0, T3 = third(), flat = W > H * .8, F = T3 ? flat ? H * .68 : Math.max(W / 1.5, H / 2.9) : Math.max(W / 1.8, H / 2.7), HZ = Math.round(H * (T3 ? flat ? .14 : .2 : .44) + jolt), E = T3 ? HIGH : EYE, dx = Math.cos(ang), dy = Math.sin(ang), FW = tc * T, FH = tr * T, {sky, wall: sets, floor, fog} = eye3, big = huge(), FAR = big ? 21 : 15;
+  const jolt = shake > 0 && mode !== 'demo' && !calm.matches ? (Math.random() - .5) * shake * 40 : 0, T3 = third(), flat = W > H * .8, F = T3 ? flat ? H * .68 : Math.max(W / 1.5, H / 2.9) : Math.max(W / 1.8, H / 2.7), HZ = Math.round(H * (T3 ? flat ? .14 : .2 : .44) + jolt), E = T3 ? HIGH : EYE, dx = Math.cos(ang), dy = Math.sin(ang), FW = tc * T, FH = tr * T, {sky, wall: sets, floor, fog} = eye3, big = huge(), FAR = big ? 21 : 15;
   BACK = flat ? 3.1 : 2.1;                                 // in orizzontale la telecamera arretra, altrimenti la scintilla uscirebbe in basso
   let px = ((hero.x + hero.ox) / U + 4) / T, py = ((hero.y + hero.oy) / U + 4) / T, pull = .3;     // l'occhio sta un po' indietro, senza entrare nei muri
   const hx3 = px, hy3 = py; if (T3) pull = BACK; else while (pull > 0 && !open(Math.floor(px - dx * (pull + .08)), Math.floor(py - dy * (pull + .08)))) pull -= .04;
@@ -920,7 +920,7 @@ function draw3(){
 function draw(){
   if (fp()) return draw3();
   const Z = K < 2.5 && huge() && mode !== 'demo' ? 3 : 1;   // gigante intera: personaggi ingranditi, altrimenti non si vedono
-  const jolt = shake > 0 && !calm.matches ? shake * 8 : 0, ox = Math.round((cam.x + (Math.random() - .5) * jolt) * K), oy = Math.round((cam.y + (Math.random() - .5) * jolt) * K), vw = cv.width / K, vh = cv.height / K;
+  const jolt = shake > 0 && mode !== 'demo' && !calm.matches ? shake * 8 : 0, ox = Math.round((cam.x + (Math.random() - .5) * jolt) * K), oy = Math.round((cam.y + (Math.random() - .5) * jolt) * K), vw = cv.width / K, vh = cv.height / K;
   g.setTransform(1, 0, 0, 1, -ox, -oy); g.imageSmoothingEnabled = false;
   g.globalAlpha = 1; g.fillStyle = MAPS[map].bg; g.fillRect(ox, oy, cv.width, cv.height);
   g.globalAlpha = mode === 'clear' && tg(3) ? .35 : 1; g.drawImage(stat, 0, 0, tc * T * K, tr * T * K); g.globalAlpha = 1;
@@ -980,29 +980,31 @@ const FOES = () => [[...FOE.slice(0, 1).flatMap(f => [0, 1, 2, 3].map(i => spr(f
 const PWS = () => [POWS.map(k => spr(POW[k])), [L('Scudo: ti salva da un colpo', 'Shield: saves you from one hit'), L('Turbo: corri più veloce', 'Turbo: you run faster'), L('Calamita: attira i puntini vicini', 'Magnet: pulls in nearby dots'), L('Scarica: blocca tutti gli scarabei', 'Shock: freezes all the beetles')]];
 const HZS = () => { const t = TIPS(); return [Object.values(HAZ).map(k => hart(k, 0, CYCLE[k] ? 2 : 0, 0)), Object.values(HAZ).map(k => t[k])]; };
 // novità di questa versione, mostrate una volta dopo l'aggiornamento
-const NEWS = () => L('\u2022 Il menu Opzioni è più compatto: si vede tutto senza scorrere.\n\u2022 Se non l\'hai ancora fatto, attiva il salvataggio online da Opzioni: ritrovi partita, record e premi su un altro telefono.', '\u2022 The Options menu is more compact: everything shows without scrolling.\n\u2022 If you have not yet, turn on the online save in Options to find your game, records and prizes on another phone.');
+const NEWS = () => L('\u2022 I menu stanno fermi: la finestra degli aggiornamenti non salta più quando premi Cerca aggiornamenti.', '\u2022 Menus stay still: the updates window no longer jumps when you tap Check for updates.');
 // ---- aggiornamenti: solo nell'app Android, che fa la richiesta a GitHub, lo scaricamento e i controlli
 function upd(){ try { return JSON.parse(app.state(lang)); } catch (x) { return null; } }
 const DLERR = {network: ['Connessione assente o interrotta.', 'No connection, or it was interrupted.'], space: ['Spazio insufficiente sul telefono.', 'Not enough space on the phone.'], rate: ['GitHub ha ricevuto troppe richieste. Riprova più tardi.', 'GitHub got too many requests. Try again later.'], missing: ['In questa versione non c\'è un file da scaricare.', 'This version has no file to download.'],
   corrupt: ['Il file scaricato non è valido.', 'The downloaded file is not valid.'], old: ['Il file scaricato non è più recente di questa versione.', 'The downloaded file is not newer than this version.'], signature: ['La firma non corrisponde a quella dell\'app installata.', 'The signature does not match the installed app.'], other: ['Aggiornamento non riuscito.', 'The update failed.']};
+let seek = 0;                                              // la scritta 'Controllo in corso' resta almeno 0,8 s: un controllo istantaneo non deve lampeggiare
 function updView(notice){
   const u = upd(); if (!u) return {ttl: L('Aggiornamenti', 'Updates'), items: [back0()]};
+  const busy = u.checking || Date.now() < seek;
   const d = u.dl, ttl = L('Aggiornamenti', 'Updates'), get = [L('Scarica e installa', 'Download and install'), () => { app.download(); show('upd'); }, 1], web = [L('Apri la pagina', 'Open the page'), () => app.page()];
   if (d.s === 'downloading') return {ttl, txt: L('Scarico la versione ', 'Downloading version ') + d.v + ': ' + d.pct + '%', bar: d.pct, items: [[L('Annulla', 'Cancel'), () => { app.cancel(); show('upd'); }]]};
   if (d.s === 'ready') return {ttl, txt: L('Versione ' + d.v + ' scaricata. Android ti chiederà conferma.', 'Version ' + d.v + ' downloaded. Android will ask you to confirm.'), items: [[L('Installa', 'Install'), () => app.install(), 1], [L('Indietro', 'Back'), goBack]]};
   if (d.s === 'perm') return {ttl, txt: L('Per installare, Android chiede di autorizzare il gioco. Attiva il permesso, poi torna qui.', 'To install, Android asks you to allow the game. Turn the permission on, then come back here.'), items: [[L('Apri impostazioni', 'Open settings'), () => app.settings(), 1], [L('Annulla', 'Cancel'), () => { app.cancel(); show('upd'); }]]};
   if (d.s === 'error') return {ttl, txt: L(...(DLERR[d.err] || DLERR.other)), items: [u.apk && [L('Riprova', 'Try again'), () => { app.download(); show('upd'); }, 1], web, [L('Indietro', 'Back'), () => { app.cancel(); goBack(); }]]};
   if (u.available && notice) return {ttl: L('Nuova versione ', 'New version ') + u.latest, txt: u.notes, long: true, items: [u.apk ? get : web, [L('Più tardi', 'Later'), () => { app.later(); show('menu'); }]]};
-  const st = u.checking ? L('Controllo in corso...', 'Checking...') : u.status === 'error' ? L('Impossibile controllare gli aggiornamenti', 'Could not check for updates') + (u.why ? ' (' + u.why + ')' : '') + '.' : u.available ? L('Disponibile la versione ', 'Version available: ') + u.latest + (u.notes ? '\n\n' + u.notes : '') : u.status === 'none' ? '' : L('Il gioco è aggiornato.', 'The game is up to date.');
-  return {ttl, txt: L('Versione installata: ', 'Installed version: ') + u.version + (st ? '\n' + st : ''), long: u.available && !!u.notes, items: [u.available && (u.apk ? get : web),
-    !u.checking && [L('Cerca aggiornamenti', 'Check for updates'), () => { app.check(); show('upd'); }],
+  const st = busy ? L('Controllo in corso...', 'Checking...') + (u.available && u.notes ? '\n\n' + u.notes : '') : u.status === 'error' ? L('Impossibile controllare gli aggiornamenti', 'Could not check for updates') + (u.why ? ' (' + u.why + ')' : '') + '.' : u.available ? L('Disponibile la versione ', 'Version available: ') + u.latest + (u.notes ? '\n\n' + u.notes : '') : u.status === 'none' ? L('Non ancora controllato.', 'Not checked yet.') : L('Il gioco è aggiornato.', 'The game is up to date.');
+  return {ttl, txt: L('Versione installata: ', 'Installed version: ') + u.version + (st ? '\n' + st : ''), long: u.available && !!u.notes, steady: busy, items: [u.available && (u.apk ? get : web),
+    [L('Cerca aggiornamenti', 'Check for updates'), () => { if (busy) return; seek = Date.now() + 800; setTimeout(() => { if (view === 'upd') window.aggiorna(); }, 820); app.check(); show('upd', sel); }],
     [L('Controllo automatico: ', 'Automatic check: ') + (u.auto ? L('sì', 'on') : L('no', 'off')), () => { app.setAuto(!u.auto); show('upd', sel); }], u.notify && [L('Notifiche: ', 'Notifications: ') + ({on: L('sì', 'on'), off: L('no', 'off')}[u.notify] || L('bloccate', 'blocked')), () => { app.notifications(); }],
     [L('Indietro', 'Back'), goBack, !u.available]]};
 }
 // l'app chiama questa quando cambia qualcosa; l'avviso esce solo nel menu principale, mai durante una partita
 window.aggiorna = () => {
   if ($('ov').hidden || held !== null) return;
-  if (view === 'upd' || view === 'notice') return show(view);
+  if (view === 'upd' || view === 'notice') return show(view, view === 'upd' ? sel : -1);
   if (view === 'menu') show('menu');
 };
 // tocco sulla notifica: apre gli aggiornamenti; una partita in corso va in pausa
@@ -1066,7 +1068,7 @@ const VIEWS = {
     (mode === 'demo' || !huge()) && [L('Vista: ', 'View: ') + L(...VIEW[smallView()]), () => { nextSmall(); show('opt', sel); }],
     (mode === 'demo' || huge()) && [(mode === 'demo' ? L('Giganti: ', 'Giant maps: ') : L('Vista: ', 'View: ')) + L(...VIEW[GIANT[mem.gv] || 'third']), () => { nextGiant(); show('opt', sel); }],
     app && app.turn && [L('Schermo: ', 'Screen: ') + [L('ruota da solo', 'auto-rotate'), L('verticale', 'portrait'), L('orizzontale', 'landscape')][mem.turn], () => { mem.turn = (mem.turn + 1) % 3; save(); app.turn(mem.turn); show('opt', sel); }],
-    [L('Fluidità: ', 'Frame rate: ') + mem.fps + ' fps', () => { mem.fps = {30: 60, 60: 120}[mem.fps] || 30; save(); pace(); show('opt', sel); }, 0, mem.fps === 120 ? hz() : ''],
+    [L('Fluidità: ', 'Frame rate: ') + mem.fps + ' fps', () => { mem.fps = {30: 60, 60: 120}[mem.fps] || 30; save(); pace(); show('opt', sel); }, 0, hz()],
     [mem.lang === 'auto' ? L('Lingua: automatica', 'Language: automatic') : L('Lingua: italiano', 'Language: English'), () => { mem.lang = {auto: 'it', it: 'en', en: 'auto'}[mem.lang] || 'auto'; save(); speak(); show('opt', sel); }],
     canBuzz && [L('Vibrazione: ', 'Vibration: ') + (mem.vib ? L('sì', 'on') : L('no', 'off')), () => { mem.vib = !mem.vib; save(); if (mem.vib) try { app && app.buzz ? app.buzz(40) : navigator.vibrate(40); } catch (x) {} show('opt', sel); }],
     app && cloudOn() && [L('Salvataggio online', 'Online save'), () => show('cloud')], app && [L('Aggiornamenti', 'Updates'), () => show('upd')], back0()]}),
@@ -1087,15 +1089,16 @@ function show(v, keepSel = -1){
   if (v === 'menu' && app){ const u = upd();                // prima le novità della versione appena installata, poi l'eventuale avviso
     if (u && mem.ver !== u.version){ if (fresh){ mem.ver = u.version; save(); } else v = 'news'; }
     if (u && v === 'menu' && u.notice) v = 'notice'; }
+  const was = view === v && !$('txt').hidden ? $('txt').offsetHeight : 0, top = view === v ? $('txt').scrollTop : 0;
   view = v; const d = VIEWS[v](), m = $('menu'); m.textContent = '';
-  $('ttl').textContent = d.ttl || ''; $('ttl').hidden = !d.ttl; $('txt').textContent = d.txt || ''; $('txt').hidden = !d.txt; $('how').hidden = !d.how; $('how').textContent = ''; if (d.how) d.how[1].forEach((t, i) => { const li = document.createElement('li'), c = document.createElement('canvas'), p = d.how[0][i]; c.width = c.height = p.width; c.getContext('2d').drawImage(p, 0, 0); li.append(c, t); $('how').append(li); }); $('txt').className = d.long ? 'long' : ''; $('bar').hidden = d.bar === undefined; $('bar').firstChild.style.width = (d.bar || 0) + '%'; $('bar').setAttribute('aria-valuenow', d.bar || 0);
+  $('ttl').textContent = d.ttl || ''; $('ttl').hidden = !d.ttl; $('txt').textContent = d.txt || ''; $('txt').hidden = !d.txt; $('how').hidden = !d.how; $('how').textContent = ''; if (d.how) d.how[1].forEach((t, i) => { const li = document.createElement('li'), c = document.createElement('canvas'), p = d.how[0][i]; c.width = c.height = p.width; c.getContext('2d').drawImage(p, 0, 0); li.append(c, t); $('how').append(li); }); $('txt').className = d.long ? 'long' : ''; $('txt').style.minHeight = d.steady && was ? was + 'px' : ''; $('bar').hidden = d.bar === undefined; $('bar').firstChild.style.width = (d.bar || 0) + '%'; $('bar').setAttribute('aria-valuenow', d.bar || 0);
   m.className = d.maps ? d.few ? 'maps few' : 'maps' : d.duo ? 'duo' : d.tall ? 'tall' : ''; $('hero').hidden = !!d.maps || !!d.tall || !!d.long || !!d.chart; $('chart').hidden = !d.chart; if (d.chart) chart();
   for (const [label, run, main, sub, pic] of d.items.filter(Boolean)){ const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'go'; b.onclick = run;
     if (pic !== undefined){ const t = thumb(pic), c = document.createElement('canvas'); c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0); b.prepend(c); }
     if (sub){ const q = document.createElement('small'); q.textContent = sub; if (pic === undefined) q.style.cssText = 'display:block;color:inherit;line-height:1.2'; b.append(q); }
     m.append(b); }
   if (d.duo){ const q = m.querySelectorAll('button:not(.go)'); if (q.length & 1) q[q.length - 1].classList.add('wide'); }
-  $('ov').hidden = false; $('ov').scrollTop = 0; $('ov').style.touchAction = $('ov').scrollHeight > $('ov').clientHeight + 1 ? 'pan-y' : 'none'; mark(keepSel < 0 && padOn ? 0 : keepSel);
+  $('ov').hidden = false; $('ov').scrollTop = 0; $('txt').scrollTop = top; $('ov').style.touchAction = $('ov').scrollHeight > $('ov').clientHeight + 1 ? 'pan-y' : 'none'; mark(keepSel < 0 && padOn ? 0 : keepSel);
 }
 const hide = () => { $('ov').hidden = true; sel = -1; };
 const goBack = () => show(view === 'cloud' || view === 'upd' && from1 === 'opt' ? 'opt' : from0);
@@ -1193,7 +1196,7 @@ function badge(){ hc.clearRect(0, 0, 64, 16); hc.drawImage(me(tg(2)), 2, 2); foe
 let last = 0, next = 0, seen = 0, rate = 60;
 const hz = () => L('schermo ora a ', 'screen now at ') + Math.round(rate) + ' Hz';
 function pace(){ try { if (app && app.fps) app.fps(mem.fps); } catch (x) {} }
-setInterval(() => { const q = view === 'opt' && !$('ov').hidden && mem.fps === 120 && $('menu').querySelector('small'); if (q) q.textContent = hz(); }, 500);
+setInterval(() => { const q = view === 'opt' && !$('ov').hidden && $('menu').querySelector('small'); if (q) q.textContent = hz(); }, 500);
 function frame(t){
   requestAnimationFrame(frame); if (!native) poll(); if (padDir >= 0 && t > padNext && !$('ov').hidden){ roam(padDir); padNext = performance.now() + 140; }
   if (t > seen && t - seen < 100) rate += (1000 / (t - seen) - rate) * .04; seen = t;
