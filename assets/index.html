@@ -48,6 +48,8 @@ p{margin:0}
 #menu.maps{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;letter-spacing:-1px}.dlg:has(.maps){padding:12px 10px;gap:10px;width:min(100%,400px)}#ov:has(.maps){padding:10px 14px}
 #menu.duo{grid-template-columns:repeat(2,minmax(0,1fr));letter-spacing:-1px}#menu.duo .go,#menu.duo .wide{grid-column:1/-1}#menu.duo button{padding:8px 4px}
 #how{max-height:52vh;overflow:auto;touch-action:pan-y}
+#menu.tall{gap:10px}#menu.tall button{padding:6px 8px}#menu.tall button.go{min-height:52px}
+@media(max-height:760px){#menu.tall{gap:8px}#menu.tall button{min-height:44px;padding:4px 8px}#menu.tall button.go{min-height:44px;font-size:16px}.dlg:has(.tall){padding:12px 18px;gap:10px}#ov:has(.tall){padding:10px 20px}}
 @media(max-height:620px){#menu{gap:9px}}@media(max-height:740px){#how{max-height:40vh}}
 #menu.maps button{display:grid;justify-items:center;gap:4px;padding:7px 0;line-height:1.15;white-space:nowrap}
 #menu.maps button.go{grid-column:span 2;align-content:center;font-size:16px}
@@ -69,6 +71,7 @@ header{display:contents}#score{grid-area:score;padding-top:8px}#best,#pw{grid-ar
 .dlg:has(.maps){width:min(100%,700px);padding:10px 14px}#menu.maps{grid-template-columns:repeat(5,minmax(0,1fr));letter-spacing:-1px}#menu.maps canvas{height:40px}#menu.few{grid-template-columns:repeat(3,minmax(0,1fr))}
 .dlg:has(#chart:not([hidden])){grid-template-columns:auto minmax(0,1fr);align-items:center}#chart{grid-area:1/1/span 3/span 1;height:min(76vh,320px);max-width:260px}.dlg:has(#chart:not([hidden])) #menu{grid-template-columns:1fr}
 #how{max-height:52vh}#how:not([hidden])~#menu.duo{grid-template-columns:repeat(3,minmax(0,1fr))}#how:not([hidden])~#menu.duo .wide{grid-column:auto}#how:not([hidden])~#menu.duo .go{grid-column:1/-1!important}}
+@media(orientation:landscape) and (max-height:380px){#menu.tall:not(.maps){gap:7px}#menu.tall:not(.maps) button{min-height:40px;padding:2px 4px}}
 </style>
 </head>
 <body>
@@ -977,7 +980,7 @@ const FOES = () => [[...FOE.slice(0, 1).flatMap(f => [0, 1, 2, 3].map(i => spr(f
 const PWS = () => [POWS.map(k => spr(POW[k])), [L('Scudo: ti salva da un colpo', 'Shield: saves you from one hit'), L('Turbo: corri più veloce', 'Turbo: you run faster'), L('Calamita: attira i puntini vicini', 'Magnet: pulls in nearby dots'), L('Scarica: blocca tutti gli scarabei', 'Shock: freezes all the beetles')]];
 const HZS = () => { const t = TIPS(); return [Object.values(HAZ).map(k => hart(k, 0, CYCLE[k] ? 2 : 0, 0)), Object.values(HAZ).map(k => t[k])]; };
 // novità di questa versione, mostrate una volta dopo l'aggiornamento
-const NEWS = () => L('\u2022 Salvataggio online: entra con Google da Opzioni, Salvataggio online, e ritrovi partita, record e premi su un altro telefono.\n\u2022 Si salva da solo nella pausa e a fine livello. Il gioco funziona anche senza rete.', '\u2022 Online save: sign in with Google under Options, Online save, and find your game, records and prizes on another phone.\n\u2022 It saves by itself when you pause and at the end of a level. The game still works offline.');
+const NEWS = () => L('\u2022 Il menu Opzioni è più compatto: si vede tutto senza scorrere.\n\u2022 Se non l\'hai ancora fatto, attiva il salvataggio online da Opzioni: ritrovi partita, record e premi su un altro telefono.', '\u2022 The Options menu is more compact: everything shows without scrolling.\n\u2022 If you have not yet, turn on the online save in Options to find your game, records and prizes on another phone.');
 // ---- aggiornamenti: solo nell'app Android, che fa la richiesta a GitHub, lo scaricamento e i controlli
 function upd(){ try { return JSON.parse(app.state(lang)); } catch (x) { return null; } }
 const DLERR = {network: ['Connessione assente o interrotta.', 'No connection, or it was interrupted.'], space: ['Spazio insufficiente sul telefono.', 'Not enough space on the phone.'], rate: ['GitHub ha ricevuto troppe richieste. Riprova più tardi.', 'GitHub got too many requests. Try again later.'], missing: ['In questa versione non c\'è un file da scaricare.', 'This version has no file to download.'],
@@ -1058,7 +1061,7 @@ const VIEWS = {
   goals: () => ({ttl: L('Obiettivi ', 'Goals ') + GOALS.filter(q => mem.ach[q.id]).length + '/' + GOALS.length, long: true, txt: GOALS.map(q => { const n = q.n && !mem.ach[q.id] ? ' (' + Math.min(...q.n()) + '/' + q.n()[1] + ')' : ''; return (mem.ach[q.id] ? '[x] ' : '[  ] ') + q[lang] + n + '\n' + L('Premio: ', 'Prize: ') + prize(q); }).join('\n\n'), items: [[L('Colore e scia', 'Color and trail'), () => show('look')], back0()]}),
   look: () => { const go = (k, t, a) => () => { let i = mem.look[k]; do i = (i + 1) % a.length; while (!owned(t, i)); mem.look[k] = i; save(); shown = -1; hud(); show('look', sel); };
     return {ttl: L('Colore e scia', 'Color and trail'), txt: L('Ne sblocchi altri con gli obiettivi. La scia si vede dall\'alto e in terza persona.', 'Goals unlock more. Trails show from above and in third person.'), items: [[L('Colore: ', 'Color: ') + COLORS[mem.look.c][+(lang !== 'it')], go('c', 'c', COLORS)], [L('Scia: ', 'Trail: ') + TRAILS[mem.look.t][+(lang !== 'it')], go('t', 't', TRAILS)], [L('Indietro', 'Back'), () => show('goals'), 1]]}; },
-  opt: () => ({ttl: L('Opzioni', 'Options'), items: [
+  opt: () => ({ttl: L('Opzioni', 'Options'), tall: true, items: [
     [SND()[mem.snd], () => { mem.snd = (mem.snd + 2) % 3; save(); show('opt', sel); }],
     (mode === 'demo' || !huge()) && [L('Vista: ', 'View: ') + L(...VIEW[smallView()]), () => { nextSmall(); show('opt', sel); }],
     (mode === 'demo' || huge()) && [(mode === 'demo' ? L('Giganti: ', 'Giant maps: ') : L('Vista: ', 'View: ')) + L(...VIEW[GIANT[mem.gv] || 'third']), () => { nextGiant(); show('opt', sel); }],
@@ -1086,7 +1089,7 @@ function show(v, keepSel = -1){
     if (u && v === 'menu' && u.notice) v = 'notice'; }
   view = v; const d = VIEWS[v](), m = $('menu'); m.textContent = '';
   $('ttl').textContent = d.ttl || ''; $('ttl').hidden = !d.ttl; $('txt').textContent = d.txt || ''; $('txt').hidden = !d.txt; $('how').hidden = !d.how; $('how').textContent = ''; if (d.how) d.how[1].forEach((t, i) => { const li = document.createElement('li'), c = document.createElement('canvas'), p = d.how[0][i]; c.width = c.height = p.width; c.getContext('2d').drawImage(p, 0, 0); li.append(c, t); $('how').append(li); }); $('txt').className = d.long ? 'long' : ''; $('bar').hidden = d.bar === undefined; $('bar').firstChild.style.width = (d.bar || 0) + '%'; $('bar').setAttribute('aria-valuenow', d.bar || 0);
-  m.className = d.maps ? d.few ? 'maps few' : 'maps' : d.duo ? 'duo' : ''; $('hero').hidden = !!d.maps || !!d.long || !!d.chart; $('chart').hidden = !d.chart; if (d.chart) chart();
+  m.className = d.maps ? d.few ? 'maps few' : 'maps' : d.duo ? 'duo' : d.tall ? 'tall' : ''; $('hero').hidden = !!d.maps || !!d.tall || !!d.long || !!d.chart; $('chart').hidden = !d.chart; if (d.chart) chart();
   for (const [label, run, main, sub, pic] of d.items.filter(Boolean)){ const b = document.createElement('button'); b.textContent = label; if (main) b.className = 'go'; b.onclick = run;
     if (pic !== undefined){ const t = thumb(pic), c = document.createElement('canvas'); c.width = t.width; c.height = t.height; c.getContext('2d').drawImage(t, 0, 0); b.prepend(c); }
     if (sub){ const q = document.createElement('small'); q.textContent = sub; if (pic === undefined) q.style.cssText = 'display:block;color:inherit;line-height:1.2'; b.append(q); }
