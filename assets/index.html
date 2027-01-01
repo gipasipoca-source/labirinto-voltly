@@ -48,7 +48,7 @@ p{margin:0}
 #menu.maps{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;letter-spacing:-1px}.dlg:has(.maps){padding:12px 10px;gap:10px;width:min(100%,400px)}#ov:has(.maps){padding:10px 14px}
 #menu.duo{grid-template-columns:repeat(2,minmax(0,1fr));letter-spacing:-1px}#menu.duo .go,#menu.duo .wide{grid-column:1/-1}#menu.duo button{padding:8px 4px}
 #how{max-height:52vh;overflow:auto;touch-action:pan-y}
-@media(max-height:620px){#menu{gap:9px}}
+@media(max-height:620px){#menu{gap:9px}}@media(max-height:740px){#how{max-height:40vh}}
 #menu.maps button{display:grid;justify-items:center;gap:4px;padding:7px 0;line-height:1.15;white-space:nowrap}
 #menu.maps button.go{grid-column:span 2;align-content:center;font-size:16px}
 #menu.maps button.sel::before{content:none}
@@ -68,7 +68,7 @@ header{display:contents}#score{grid-area:score;padding-top:8px}#best,#pw{grid-ar
 #ov{padding:10px}.dlg{width:min(100%,600px)}#menu:not(.maps){grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}#menu:not(.maps) button{min-height:44px;padding:6px 4px}#menu:not(.maps) button.go{font-size:16px}#menu button:only-child,#menu:not(.maps) button.go:last-child:nth-child(odd){grid-column:1/-1}
 .dlg:has(.maps){width:min(100%,700px);padding:10px 14px}#menu.maps{grid-template-columns:repeat(5,minmax(0,1fr));letter-spacing:-1px}#menu.maps canvas{height:40px}#menu.few{grid-template-columns:repeat(3,minmax(0,1fr))}
 .dlg:has(#chart:not([hidden])){grid-template-columns:auto minmax(0,1fr);align-items:center}#chart{grid-area:1/1/span 3/span 1;height:min(76vh,320px);max-width:260px}.dlg:has(#chart:not([hidden])) #menu{grid-template-columns:1fr}
-#how{max-height:44vh}}
+#how{max-height:52vh}#how:not([hidden])~#menu.duo{grid-template-columns:repeat(3,minmax(0,1fr))}#how:not([hidden])~#menu.duo .wide{grid-column:auto}#how:not([hidden])~#menu.duo .go{grid-column:1/-1!important}}
 </style>
 </head>
 <body>
@@ -971,12 +971,13 @@ function ready(){ mode = 'ready'; hold = 1; say(foes[0].boss ? 'Boss!' : L('Pron
   else if (HAZ[map] && !mem.tips.includes(map)){ mem.tips.push(map); toast(TIPS()[HAZ[map]]); } }
 const SND = () => [L('Suoni: no', 'Sound: off'), L('Suoni: solo effetti', 'Sound: effects only'), L('Suoni e musica', 'Sound and music')];
 const mapName = i => (MAPS[i] || MAPS[0])[lang], back0 = () => [L('Indietro', 'Back'), goBack, 1];
-const HOW = () => [[me(0), spr(DOT), spr(FOE[0], FOEC[1]), spr(BOLT), spr(CELL)], [mem.fp ? L('Scorri: su avanti, a destra o a sinistra giri, giù torni indietro', 'Swipe: up goes ahead, left or right turns, down turns back') : L('Scorri il dito per guidare la scintilla', 'Swipe to steer the spark'), L('Mangia i puntini: a 10000 punti la batteria è carica e passi di livello', 'Eat the dots: at 10000 points the battery is full and you move up a level'), L('Scappa dagli scarabei', 'Run away from the beetles'), L('Col fulmine li mangi tu, per qualche secondo', 'With a bolt you can eat them for a few seconds'), L('Le pile che compaiono valgono punti extra', 'The batteries that appear are worth extra points')]];
+const PADI = ['............','............','..ee....ee..','.eeeeeeeeee.','.ekeeeeeege.','.kkkeeeeeer.','.ekeeeeeeye.','eeeeeeeeeeee','eee......eee','ee........ee','............','............'];
+const HOW = () => [[me(0), spr(DOT), spr(FOE[0], FOEC[1]), spr(BOLT), spr(CELL), spr(PADI)], [mem.fp ? L('Scorri: su avanti, a destra o a sinistra giri, giù torni indietro', 'Swipe: up goes ahead, left or right turns, down turns back') : L('Scorri il dito per guidare la scintilla', 'Swipe to steer the spark'), L('Mangia i puntini: a 10000 punti la batteria è carica e passi di livello', 'Eat the dots: at 10000 points the battery is full and you move up a level'), L('Scappa dagli scarabei', 'Run away from the beetles'), L('Col fulmine li mangi tu, per qualche secondo', 'With a bolt you can eat them for a few seconds'), L('Le pile che compaiono valgono punti extra', 'The batteries that appear are worth extra points'), L('Controller: levetta o croce per muoverti, A conferma, B indietro, Menu mette in pausa, Y cambia vista', 'Controller: stick or d-pad to move, A confirms, B goes back, Menu pauses, Y changes view')]];
 const FOES = () => [[...FOE.slice(0, 1).flatMap(f => [0, 1, 2, 3].map(i => spr(f, FOEC[i]))), spr(BOSS[0], FOEC[4])], [L('Cacciatore: ti segue sempre', 'Hunter: always follows you'), L('Furbo: prova a tagliarti la strada', 'Sly: tries to cut you off'), L('Guardiano: sta vicino ai fulmini', 'Guard: stays near the bolts'), L('Scattista: se ti vede, corre', 'Sprinter: dashes when it sees you'), L('Boss: ogni 5 livelli. Prendi un fulmine e toccalo, 3 volte', 'Boss: every 5 levels. Take a bolt and touch it, 3 times')]];
 const PWS = () => [POWS.map(k => spr(POW[k])), [L('Scudo: ti salva da un colpo', 'Shield: saves you from one hit'), L('Turbo: corri più veloce', 'Turbo: you run faster'), L('Calamita: attira i puntini vicini', 'Magnet: pulls in nearby dots'), L('Scarica: blocca tutti gli scarabei', 'Shock: freezes all the beetles')]];
 const HZS = () => { const t = TIPS(); return [Object.values(HAZ).map(k => hart(k, 0, CYCLE[k] ? 2 : 0, 0)), Object.values(HAZ).map(k => t[k])]; };
 // novità di questa versione, mostrate una volta dopo l'aggiornamento
-const NEWS = () => L('\u2022 Ora si gioca sia in verticale sia in orizzontale: basta girare il telefono.\n\u2022 Se girando il telefono non succede nulla, la rotazione di Android è bloccata: scegli il verso in Opzioni, alla voce Schermo.', '\u2022 Play in portrait or landscape: just turn the phone.\n\u2022 If nothing happens when you turn it, Android rotation is locked: pick a direction in Options, under Screen.');
+const NEWS = () => L('\u2022 Ora puoi giocare con un controller, per esempio quello Xbox: collegalo in Bluetooth e muoviti con la levetta o la croce.\n\u2022 A conferma, B torna indietro, Menu mette in pausa, Y cambia vista. Funziona anche nei menu.', '\u2022 You can now play with a controller, such as the Xbox one: connect it over Bluetooth and move with the stick or the d-pad.\n\u2022 A confirms, B goes back, Menu pauses, Y changes view. It works in the menus too.');
 // ---- aggiornamenti: solo nell'app Android, che fa la richiesta a GitHub, lo scaricamento e i controlli
 function upd(){ try { return JSON.parse(app.state(lang)); } catch (x) { return null; } }
 const DLERR = {network: ['Connessione assente o interrotta.', 'No connection, or it was interrupted.'], space: ['Spazio insufficiente sul telefono.', 'Not enough space on the phone.'], rate: ['GitHub ha ricevuto troppe richieste. Riprova più tardi.', 'GitHub got too many requests. Try again later.'], missing: ['In questa versione non c\'è un file da scaricare.', 'This version has no file to download.'],
@@ -1021,8 +1022,8 @@ const VIEWS = {
     return {ttl: L('Colore e scia', 'Color and trail'), txt: L('Ne sblocchi altri con gli obiettivi. La scia si vede dall\'alto e in terza persona.', 'Goals unlock more. Trails show from above and in third person.'), items: [[L('Colore: ', 'Color: ') + COLORS[mem.look.c][+(lang !== 'it')], go('c', 'c', COLORS)], [L('Scia: ', 'Trail: ') + TRAILS[mem.look.t][+(lang !== 'it')], go('t', 't', TRAILS)], [L('Indietro', 'Back'), () => show('goals'), 1]]}; },
   opt: () => ({ttl: L('Opzioni', 'Options'), items: [
     [SND()[mem.snd], () => { mem.snd = (mem.snd + 2) % 3; save(); show('opt', sel); }],
-    (mode === 'demo' || !huge()) && [L('Vista: ', 'View: ') + L(...VIEW[smallView()]), () => { const v = {close: 'third', third: 'first', first: 'whole', whole: 'close'}[smallView()]; mem.fp = v === 'third' || v === 'first'; mem.tp = v === 'third'; mem.whole = v === 'whole'; save(); speak(); fit(); show('opt', sel); }],
-    (mode === 'demo' || huge()) && [(mode === 'demo' ? L('Giganti: ', 'Giant maps: ') : L('Vista: ', 'View: ')) + L(...VIEW[GIANT[mem.gv] || 'third']), () => { mem.gv = (mem.gv + 1) % 4; save(); fit(); show('opt', sel); }],
+    (mode === 'demo' || !huge()) && [L('Vista: ', 'View: ') + L(...VIEW[smallView()]), () => { nextSmall(); show('opt', sel); }],
+    (mode === 'demo' || huge()) && [(mode === 'demo' ? L('Giganti: ', 'Giant maps: ') : L('Vista: ', 'View: ')) + L(...VIEW[GIANT[mem.gv] || 'third']), () => { nextGiant(); show('opt', sel); }],
     app && app.turn && [L('Schermo: ', 'Screen: ') + [L('ruota da solo', 'auto-rotate'), L('verticale', 'portrait'), L('orizzontale', 'landscape')][mem.turn], () => { mem.turn = (mem.turn + 1) % 3; save(); app.turn(mem.turn); show('opt', sel); }],
     [L('Fluidità: ', 'Frame rate: ') + mem.fps + ' fps', () => { mem.fps = {30: 60, 60: 120}[mem.fps] || 30; save(); pace(); show('opt', sel); }, 0, mem.fps === 120 ? hz() : ''],
     [mem.lang === 'auto' ? L('Lingua: automatica', 'Language: automatic') : L('Lingua: italiano', 'Language: English'), () => { mem.lang = {auto: 'it', it: 'en', en: 'auto'}[mem.lang] || 'auto'; save(); speak(); show('opt', sel); }],
@@ -1053,7 +1054,7 @@ function show(v, keepSel = -1){
     if (sub){ const q = document.createElement('small'); q.textContent = sub; if (pic === undefined) q.style.cssText = 'display:block;color:inherit;line-height:1.2'; b.append(q); }
     m.append(b); }
   if (d.duo){ const q = m.querySelectorAll('button:not(.go)'); if (q.length & 1) q[q.length - 1].classList.add('wide'); }
-  $('ov').hidden = false; $('ov').scrollTop = 0; $('ov').style.touchAction = $('ov').scrollHeight > $('ov').clientHeight + 1 ? 'pan-y' : 'none'; mark(keepSel);
+  $('ov').hidden = false; $('ov').scrollTop = 0; $('ov').style.touchAction = $('ov').scrollHeight > $('ov').clientHeight + 1 ? 'pan-y' : 'none'; mark(keepSel < 0 && padOn ? 0 : keepSel);
 }
 const hide = () => { $('ov').hidden = true; sel = -1; };
 const goBack = () => show(view === 'upd' && from1 === 'opt' ? 'opt' : from0);
@@ -1070,6 +1071,8 @@ let old = 0;
 function over(){ mode = 'over'; mem.run = null; save(); show('over'); }
 function pause(){ if (!['play', 'ready', 'dying', 'clear'].includes(mode)) return; if (mode !== 'clear' && lives > 0) keep(); save(); prev = mode; mode = 'pause'; show('pause'); }
 $('pause').onclick = () => { pause(); };
+function nextSmall(){ const v = {close: 'third', third: 'first', first: 'whole', whole: 'close'}[smallView()]; mem.fp = v === 'third' || v === 'first'; mem.tp = v === 'third'; mem.whole = v === 'whole'; save(); speak(); fit(); }
+function nextGiant(){ mem.gv = (mem.gv + 1) % 4; save(); fit(); }
 window.pausa = pause;                                   // l'app Android va in secondo piano
 window.indietro = () => {                               // tasto Indietro dell'app Android: false = esci
   if ($('ov').hidden) pause(); else if (view === 'menu') return false; else if (['how', 'opt', 'maps', 'huge', 'upd', 'goals'].includes(view)) goBack(); else if (['foes', 'pw', 'hz'].includes(view)) show('how'); else if (view === 'look') show('goals'); else if (view === 'news' || view === 'notice') $('menu').lastChild.click(); else home();
@@ -1114,6 +1117,34 @@ addEventListener('keydown', e => {
   else if ((e.key === 'p' || e.key === 'Escape') && $('ov').hidden) pause();
 });
 
+// ---- controller (Xbox e simili): nell'app lo legge Android e chiama window.pad; nella pagina si legge con getGamepads
+// codici: 0-3 direzione della levetta o della croce, -1 rilasciata, poi a b y start select
+let padOn = false, padDir = -1, padNext = Infinity, padN = 0;
+function roam(d){                                          // nei menu: il pulsante più vicino in quella direzione
+  const b = [...$('menu').children]; if (!b.length) return; if (sel < 0 || !b[sel]) return pick(0);
+  const q = b.map(e => { const k = e.getBoundingClientRect(); return [(k.left + k.right) / 2, (k.top + k.bottom) / 2, k.width, k.height]; }), a = q[sel], [vx, vy] = DIRS[d]; let best = -1, m = 1e9;
+  q.forEach((c, i) => { const x = c[0] - a[0], y = c[1] - a[1], go = x * vx + y * vy, off = Math.max(0, Math.abs(x * vy + y * vx) - (vy ? Math.abs(c[2] - a[2]) : Math.abs(c[3] - a[3])) / 2); if (i !== sel && go > 8 && (vy || off < 8) && go + off * 3 < m){ m = go + off * 3; best = i; } });
+  if (best >= 0) return pick(best); if (!vy) return;
+  for (const e of [$('txt'), $('how'), $('ov')]) if (!e.hidden && (vy > 0 ? e.scrollTop + e.clientHeight < e.scrollHeight - 2 : e.scrollTop > 0) && (e === $('ov') || getComputedStyle(e).overflowY === 'auto')){ e.scrollTop += vy * 70; return; }   // testo lungo: si scorre
+  pick(vy > 0 ? 0 : b.length - 1); }
+function pick(i){ mark(i); const b = $('menu').children[i]; if (b) b.scrollIntoView({block: 'nearest'}); }
+window.pad = k => {
+  wake(); padOn = true; const open = !$('ov').hidden, t = performance.now();
+  if (typeof k === 'number'){ padDir = k; padNext = Infinity; if (k < 0) return; if (!open) return steer(k, 'g' + ++padN); roam(k); padNext = t + 420; return; }
+  if (!open){ if (k === 'start' || k === 'select') pause(); else if (k === 'y' && (mode === 'play' || mode === 'ready')){ if (huge()) nextGiant(); else nextSmall(); said.length = 0; toast(L('Vista: ', 'View: ') + L(...VIEW[huge() ? GIANT[mem.gv] : smallView()])); } return; }
+  if (k === 'a'){ const b = $('menu').children[sel]; if (!b) pick(0); else { tick(780); b.click(); } }
+  else if (k === 'b'){ if (view === 'pause') unpause(); else if (view !== 'menu') window.indietro(); }
+  else if (k === 'start'){ if (view === 'pause') unpause(); else if (view === 'menu') $('menu').children[0].click(); } };
+window.padOff = () => { padDir = -1; if (!padOn) return; padOn = false; if ($('ov').hidden){ pause(); toast(L('Controller scollegato', 'Controller disconnected')); } };
+addEventListener('pointerdown', () => { padOn = false; }, true);
+let padWas = {d: -1};
+function poll(){                                           // solo nel browser
+  const p = navigator.getGamepads && [...navigator.getGamepads()].find(q => q && q.connected); if (!p) return; const on = i => p.buttons[i] && p.buttons[i].pressed;
+  const x = on(15) ? 1 : on(14) ? -1 : p.axes[0] || 0, y = on(13) ? 1 : on(12) ? -1 : p.axes[1] || 0, a = Math.max(Math.abs(x), Math.abs(y)), b = Math.min(Math.abs(x), Math.abs(y)); let d = padWas.d;
+  if (a < .3) d = -1; else if (a > .5 && (d < 0 || a > b * 1.3)) d = axis(x, y); if (d !== padWas.d){ padWas.d = d; window.pad(d); }
+  for (const [i, k] of [[0, 'a'], [1, 'b'], [3, 'y'], [8, 'select'], [9, 'start']]){ const v = !!on(i); if (v && !padWas[k]) window.pad(k); padWas[k] = v; } }
+addEventListener('gamepaddisconnected', () => { if (!native){ padWas = {d: -1}; window.padOff(); } });
+
 // ---- avvio
 const hc = $('hero').getContext('2d');
 function badge(){ hc.clearRect(0, 0, 64, 16); hc.drawImage(me(tg(2)), 2, 2); foes.slice(0, 3).forEach((e, i) => { hc.drawImage(spr(FOE[tg(2)], FOEC[i]), 20 + i * 15, 2); hc.fillStyle = C.k; hc.fillRect(22 + i * 15, 6, 1, 2); hc.fillRect(28 + i * 15, 6, 1, 2); }); hc.fillStyle = C.k; hc.fillRect(7, 7, 1, 2); hc.fillRect(10, 7, 1, 2); }
@@ -1123,7 +1154,7 @@ const hz = () => L('schermo ora a ', 'screen now at ') + Math.round(rate) + ' Hz
 function pace(){ try { if (app && app.fps) app.fps(mem.fps); } catch (x) {} }
 setInterval(() => { const q = view === 'opt' && !$('ov').hidden && mem.fps === 120 && $('menu').querySelector('small'); if (q) q.textContent = hz(); }, 500);
 function frame(t){
-  requestAnimationFrame(frame);
+  requestAnimationFrame(frame); if (!native) poll(); if (padDir >= 0 && t > padNext && !$('ov').hidden){ roam(padDir); padNext = performance.now() + 140; }
   if (t > seen && t - seen < 100) rate += (1000 / (t - seen) - rate) * .04; seen = t;
   const gap = 1000 / mem.fps; if (t < next - Math.min(3, gap / 3)) return; next = t - next > 100 ? t + gap : next + gap;
   const dt = Math.min(.07, (t - last) / 1000 || 0); last = t;

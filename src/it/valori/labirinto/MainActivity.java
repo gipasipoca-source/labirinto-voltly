@@ -3,15 +3,20 @@ package it.valori.labirinto;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.hardware.input.InputManager;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Looper;
+import android.os.Handler;
 import android.os.Bundle;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.provider.Settings;
 import android.view.Display;
 import android.view.DisplayCutout;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
@@ -42,6 +47,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void buzz(int ms) {
             try {
                 Vibrator v = getSystemService(Vibrator.class);
+                InputDevice d = padId < 0 ? null : InputDevice.getDevice(padId);   // si gioca col controller: vibra quello, se può
+                if (d != null && d.getVibrator().hasVibrator()) v = d.getVibrator();
                 if (v != null && resumed) v.vibrate(VibrationEffect.createOneShot(Math.max(1, Math.min(300, ms)), VibrationEffect.DEFAULT_AMPLITUDE));
             } catch (RuntimeException e) {
                 // telefono senza vibrazione
@@ -121,6 +128,78 @@ public class MainActivity extends Activity {
         if (opened != null) web.evaluateJavascript("window.apri && window.apri()", null);
     }
 
+    /** Controller usato per ultimo, -1 se si gioca col dito. */
+    private volatile int padId = -1;
+    private int padDir = -1;
+    private final Handler clock = new Handler(Looper.getMainLooper());
+    private final Runnable sleep = new Runnable() { @Override public void run() { web.setKeepScreenOn(false); } };
+    private final InputManager.InputDeviceListener pads = new InputManager.InputDeviceListener() {
+        @Override public void onInputDeviceAdded(int id) { }
+        @Override public void onInputDeviceChanged(int id) { }
+        @Override public void onInputDeviceRemoved(int id) {
+            if (id != padId) return;
+            padId = -1; padDir = -1;
+            web.evaluateJavascript("window.padOff && window.padOff()", null);
+        }
+    };
+
+    private static boolean isPad(InputDevice d) {
+        if (d == null) return false;
+        int s = d.getSources();
+        return (s & InputDevice.SOURCE_GAMEPAD) == InputDevice.SOURCE_GAMEPAD || (s & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK;
+    }
+
+    /** Manda alla pagina un tasto o una direzione. Senza tocchi lo schermo si spegnerebbe: resta acceso per tre minuti dall'ultimo comando. */
+    private void pad(int device, String code) {
+        padId = device;
+        web.setKeepScreenOn(true);
+        clock.removeCallbacks(sleep);
+        clock.postDelayed(sleep, 180000);
+        web.evaluateJavascript("window.pad && window.pad(" + code + ")", null);
+    }
+
+    private void padTurn(int device, int dir) {
+        if (dir == padDir) return;
+        padDir = dir;
+        pad(device, String.valueOf(dir));
+    }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent e) {
+        int k = e.getKeyCode();
+        boolean arrow = k >= KeyEvent.KEYCODE_DPAD_UP && k <= KeyEvent.KEYCODE_DPAD_RIGHT;
+        if (!KeyEvent.isGamepadButton(k) && !(arrow && isPad(e.getDevice()))) return super.dispatchKeyEvent(e);
+        boolean down = e.getAction() == KeyEvent.ACTION_DOWN;
+        if (arrow) {
+            int dir = k == KeyEvent.KEYCODE_DPAD_RIGHT ? 0 : k == KeyEvent.KEYCODE_DPAD_DOWN ? 1 : k == KeyEvent.KEYCODE_DPAD_LEFT ? 2 : 3;
+            if (down) padTurn(e.getDeviceId(), dir); else if (padDir == dir) padTurn(e.getDeviceId(), -1);
+        } else if (down && e.getRepeatCount() == 0) {
+            String c = k == KeyEvent.KEYCODE_BUTTON_A ? "a" : k == KeyEvent.KEYCODE_BUTTON_B ? "b" : k == KeyEvent.KEYCODE_BUTTON_Y ? "y"
+                    : k == KeyEvent.KEYCODE_BUTTON_START ? "start" : k == KeyEvent.KEYCODE_BUTTON_SELECT ? "select" : null;
+            if (c != null) pad(e.getDeviceId(), "'" + c + "'");
+        }
+        return true;   // altrimenti Android trasforma B nel tasto Indietro
+    }
+
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent e) {
+        if (!e.isFromSource(InputDevice.SOURCE_JOYSTICK) || e.getActionMasked() != MotionEvent.ACTION_MOVE) return super.dispatchGenericMotionEvent(e);
+        for (int i = 0; i < e.getHistorySize(); i++) stick(e, i);   // anche i colpetti più rapidi di un'immagine
+        stick(e, -1);
+        return true;
+    }
+
+    private static float axis(MotionEvent e, int a, int i) { return i < 0 ? e.getAxisValue(a) : e.getHistoricalAxisValue(a, i); }
+
+    /** Croce o levetta sinistra. Serve metà corsa per cominciare; in diagonale resta la direzione di prima. */
+    private void stick(MotionEvent e, int i) {
+        float x = axis(e, MotionEvent.AXIS_HAT_X, i), y = axis(e, MotionEvent.AXIS_HAT_Y, i);
+        if (x == 0 && y == 0) { x = axis(e, MotionEvent.AXIS_X, i); y = axis(e, MotionEvent.AXIS_Y, i); }
+        float ax = Math.abs(x), ay = Math.abs(y), big = Math.max(ax, ay), small = Math.min(ax, ay);
+        int dir = padDir;
+        if (big < .3f) dir = -1;
+        else if (big > .5f && (dir < 0 || big > small * 1.3f)) dir = ax > ay ? (x > 0 ? 0 : 2) : (y > 0 ? 1 : 3);
+        padTurn(e.getDeviceId(), dir);
+    }
+
     /** Automatico rispetta il blocco della rotazione di Android; le altre due scelte valgono anche col blocco attivo. */
     private void orient(int n) {
         setRequestedOrientation(n == 1 ? ActivityInfo.SCREEN_ORIENTATION_USER_PORTRAIT : n == 2 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_FULL_USER);
@@ -178,6 +257,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);   // record e scelte restano sul telefono
         s.setTextZoom(100);
+        s.setMediaPlaybackRequiresUserGesture(false);   // i suoni partono anche se si usa solo il controller
         web.addJavascriptInterface(new Bridge(), "app");
         swipes();
         web.setWebViewClient(new WebViewClient() {   // la finestra mostra solo il gioco
@@ -197,6 +277,7 @@ public class MainActivity extends Activity {
         });
         setContentView(root);
         fullscreen();
+        getSystemService(InputManager.class).registerInputDeviceListener(pads, clock);
         web.loadUrl("file:///android_asset/index.html");
     }
 
@@ -212,6 +293,7 @@ public class MainActivity extends Activity {
             @Override public boolean onTouch(View v, MotionEvent e) {
                 int act = e.getActionMasked();
                 if (act == MotionEvent.ACTION_DOWN) {
+                    padId = -1;
                     x = e.getX(); y = e.getY(); last = -1; gesture++;
                 } else if (act == MotionEvent.ACTION_MOVE) {
                     for (int i = 0; i < e.getHistorySize(); i++) point(e.getHistoricalX(i), e.getHistoricalY(i));
@@ -280,6 +362,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onPause() {
         resumed = false;
+        padDir = -1;
         Updates.visible = false;
         web.evaluateJavascript("window.pausa && window.pausa()", null);
         web.onPause();
@@ -301,6 +384,8 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         Installer.clearListener(installs);
+        getSystemService(InputManager.class).unregisterInputDeviceListener(pads);
+        clock.removeCallbacks(sleep);
         web.destroy();
         super.onDestroy();
     }
