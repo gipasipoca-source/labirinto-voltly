@@ -1,9 +1,11 @@
-## What's new in 2.3
-- Play with a controller, such as the Xbox one: connect it over Bluetooth, then move with the stick or the d-pad
-- A confirms, B goes back, Menu pauses, Y changes view; menus work with the controller too
-- If the controller disconnects, the game pauses
+## What's new in 2.4
+- Online save: sign in with Google (Options, Online save) and find your game, records and prizes on another phone
+- It saves by itself when you pause and at the end of each level; the game still works offline
+- If two phones hold different games you choose which one to continue; records and prizes are always kept
+- You can sign out or delete the online data at any time
 
-## Novità della 2.3
-- Si gioca anche con un controller, per esempio quello Xbox: collegalo in Bluetooth e muoviti con la levetta o la croce
-- A conferma, B torna indietro, Menu mette in pausa, Y cambia vista; il controller funziona anche nei menu
-- Se il controller si scollega, il gioco va in pausa
+## Novità della 2.4
+- Salvataggio online: entra con Google (Opzioni, Salvataggio online) e ritrovi partita, record e premi su un altro telefono
+- Si salva da solo nella pausa e a fine livello; il gioco funziona anche senza rete
+- Se due telefoni hanno partite diverse scegli tu quale continuare; record e premi restano sempre
+- Puoi uscire dall'account o cancellare i dati online quando vuoi

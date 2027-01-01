@@ -34,6 +34,7 @@ import android.widget.FrameLayout;
 public class MainActivity extends Activity {
     private WebView web;
     private UpdateFlow flow;
+    private Cloud cloud;
     private volatile boolean resumed;
     /** Pagina da aprire dopo un tocco sulla notifica ("upd"), una volta sola. */
     private volatile String opened;
@@ -65,6 +66,13 @@ public class MainActivity extends Activity {
             getSharedPreferences("gioco", MODE_PRIVATE).edit().putInt("turn", n).apply();
             ui(new Runnable() { @Override public void run() { orient(n); } });
         }
+        /** Salvataggio online: vedi Cloud. */
+        @JavascriptInterface public String cloud() { return cloud.state(); }
+        @JavascriptInterface public void cloudLogin() { ui(new Runnable() { @Override public void run() { cloud.login(); } }); }
+        @JavascriptInterface public void cloudPull() { cloud.pull(); }
+        @JavascriptInterface public void cloudPush(String data, String rev) { cloud.push(data, rev); }
+        @JavascriptInterface public void cloudLogout() { cloud.logout(); }
+        @JavascriptInterface public void cloudErase() { cloud.erase(); }
         /** Tasto Esci: chiude il gioco e lo toglie dalle app recenti. */
         @JavascriptInterface public void exit() { ui(new Runnable() { @Override public void run() { finishAndRemoveTask(); } }); }
         /** Copia di record e scelte nelle preferenze dell'app: la memoria della pagina si scrive su disco con qualche secondo di ritardo. */
@@ -120,6 +128,11 @@ public class MainActivity extends Activity {
     @Override public void onRequestPermissionsResult(int code, String[] names, int[] results) {
         super.onRequestPermissionsResult(code, names, results);
         refresh();
+    }
+
+    @Override protected void onActivityResult(int code, int result, Intent data) {
+        super.onActivityResult(code, result, data);
+        if (code == Cloud.PICK) cloud.picked(result, data);
     }
 
     @Override protected void onNewIntent(Intent i) {
@@ -240,6 +253,9 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         orient(getSharedPreferences("gioco", MODE_PRIVATE).getInt("turn", 0));
         flow = Updates.flow(this);
+        cloud = new Cloud(this, new Cloud.Page() {
+            @Override public void js(final String code) { ui(new Runnable() { @Override public void run() { if (!isDestroyed()) web.evaluateJavascript(code, null); } }); }
+        });
         opened = getIntent().getStringExtra(Updates.EXTRA);
         if (state != null) opened = null;
         Installer.cleanup(this);
@@ -386,6 +402,7 @@ public class MainActivity extends Activity {
         Installer.clearListener(installs);
         getSystemService(InputManager.class).unregisterInputDeviceListener(pads);
         clock.removeCallbacks(sleep);
+        cloud.close();
         web.destroy();
         super.onDestroy();
     }

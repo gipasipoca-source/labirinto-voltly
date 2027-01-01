@@ -448,7 +448,7 @@ function lose(){ mode = 'dying'; hold = 1.4; lives--; hurt = true; save(); buzz(
 function levelUp(boss){
   mode = 'clear'; hold = 2.2; add(boss ? 2000 + level * 200 : level * 500); say(boss ? L('Boss sconfitto!', 'Boss defeated!') : L('Carica!', 'Charged!')); tune([523, 659, 784, 1047, 784, 1047], .11); hud();
   win('full'); if (!hurt) win('clean'); if (day) win('day'); if (huge()) win('huge'); if (level >= 10) win('l10');
-  mem.run = {map, level: level + 1, score, base: score, lives, extra, day, got: []}; save(); }
+  mem.run = {map, level: level + 1, score, base: score, lives, extra, day, got: []}; save(); sync(); }
 function grab(k){
   add(100); pop(hero, {shield: L('Scudo', 'Shield'), turbo: 'Turbo', magnet: L('Calamita', 'Magnet'), shock: L('Scarica', 'Shock')}[k]); buzz(25); tune([440, 660, 880], .06); ring(hero, C.w, 26);
   if (!mem.st.pows.includes(k)) mem.st.pows.push(k); if (mem.st.pows.length === 4) win('pows');
@@ -977,7 +977,7 @@ const FOES = () => [[...FOE.slice(0, 1).flatMap(f => [0, 1, 2, 3].map(i => spr(f
 const PWS = () => [POWS.map(k => spr(POW[k])), [L('Scudo: ti salva da un colpo', 'Shield: saves you from one hit'), L('Turbo: corri più veloce', 'Turbo: you run faster'), L('Calamita: attira i puntini vicini', 'Magnet: pulls in nearby dots'), L('Scarica: blocca tutti gli scarabei', 'Shock: freezes all the beetles')]];
 const HZS = () => { const t = TIPS(); return [Object.values(HAZ).map(k => hart(k, 0, CYCLE[k] ? 2 : 0, 0)), Object.values(HAZ).map(k => t[k])]; };
 // novità di questa versione, mostrate una volta dopo l'aggiornamento
-const NEWS = () => L('\u2022 Ora puoi giocare con un controller, per esempio quello Xbox: collegalo in Bluetooth e muoviti con la levetta o la croce.\n\u2022 A conferma, B torna indietro, Menu mette in pausa, Y cambia vista. Funziona anche nei menu.', '\u2022 You can now play with a controller, such as the Xbox one: connect it over Bluetooth and move with the stick or the d-pad.\n\u2022 A confirms, B goes back, Menu pauses, Y changes view. It works in the menus too.');
+const NEWS = () => L('\u2022 Salvataggio online: entra con Google da Opzioni, Salvataggio online, e ritrovi partita, record e premi su un altro telefono.\n\u2022 Si salva da solo nella pausa e a fine livello. Il gioco funziona anche senza rete.', '\u2022 Online save: sign in with Google under Options, Online save, and find your game, records and prizes on another phone.\n\u2022 It saves by itself when you pause and at the end of a level. The game still works offline.');
 // ---- aggiornamenti: solo nell'app Android, che fa la richiesta a GitHub, lo scaricamento e i controlli
 function upd(){ try { return JSON.parse(app.state(lang)); } catch (x) { return null; } }
 const DLERR = {network: ['Connessione assente o interrotta.', 'No connection, or it was interrupted.'], space: ['Spazio insufficiente sul telefono.', 'Not enough space on the phone.'], rate: ['GitHub ha ricevuto troppe richieste. Riprova più tardi.', 'GitHub got too many requests. Try again later.'], missing: ['In questa versione non c\'è un file da scaricare.', 'This version has no file to download.'],
@@ -1003,6 +1003,38 @@ window.aggiorna = () => {
   if (view === 'menu') show('menu');
 };
 // tocco sulla notifica: apre gli aggiornamenti; una partita in corso va in pausa
+// ---- salvataggio online (solo app, facoltativo): online va una copia di partita, record e premi; le scelte delle Opzioni restano sul telefono
+// mem.cl = {rev: versione online vista per ultima, sum: impronta di quello che c'è online, sent: impronta dell'ultimo invio, at: quando}
+let cloudBusy = 0, cloudWhy = '', cloudAsk = null, cloudNew = false;
+const cloudOn = () => { try { const c = JSON.parse(app.cloud()); return c.ready ? c : null; } catch (x) { return null; } };
+const parcel = () => JSON.stringify({recs: mem.recs, run: mem.run, day: mem.day, ach: mem.ach, st: mem.st, look: mem.look}), sum = q => mix(q) + '.' + q.length;
+function blend(o){                                         // record, premi e conteggi: di ognuno resta il migliore, così non si perde niente
+  const n = Math.max(mem.recs.length, (o.recs || []).length); mem.recs = Array.from({length: n}, (_, i) => Math.max(mem.recs[i] || 0, (o.recs || [])[i] || 0)); mem.ach = {...o.ach, ...mem.ach};
+  const a = mem.st, b = o.st || {}; mem.st = {...a, foes: Math.max(a.foes || 0, b.foes || 0), maps: [...new Set([...a.maps, ...b.maps || []])], pows: [...new Set([...a.pows, ...b.pows || []])]};
+  if (o.day && (!mem.day || o.day.d > mem.day.d || o.day.d === mem.day.d && o.day.best > mem.day.best)) mem.day = o.day; }
+function cloudPush(){ const q = parcel(); mem.cl.sent = sum(q); save(); cloudBusy = Date.now(); app.cloudPush(q, mem.cl.rev || ''); }
+// nel menu principale guarda prima se c'è qualcosa di nuovo; durante una partita manda soltanto
+function sync(force){ const c = app && cloudOn(); if (!c || !c.in || Date.now() - cloudBusy < 40000 || cloudAsk) return; mem.cl = mem.cl || {};
+  if (mode === 'demo' || !mem.cl.rev){ cloudBusy = Date.now(); app.cloudPull(); } else if ((force || sum(parcel()) !== mem.cl.sum)) cloudPush(); }
+const cloudShow = () => { if (view === 'cloud' && !$('ov').hidden) show('cloud', sel); };
+window.cloudIn = () => { mem.cl = {}; cloudWhy = ''; cloudBusy = 0; cloudNew = true; save(); sync(); cloudShow(); };
+window.cloudGot = (q, rev) => {
+  cloudBusy = 0; cloudWhy = ''; const c = mem.cl = mem.cl || {}; let o = null; try { o = q && JSON.parse(q); } catch (x) {} if (!o || typeof o !== 'object'){ c.rev = rev; return cloudPush(); }   // online non c'è niente: parte da questo telefono
+  if (mode !== 'demo'){ cloudWhy = 'later'; cloudShow(); return; }   // partita in corso: se ne riparla al prossimo menu
+  const h = sum(q), dirty = sum(parcel()) !== c.sum; if (rev === c.rev || h === c.sent || h === c.sum){ c.rev = rev; c.sum = h; c.at = c.at || Date.now(); save(); if (sum(parcel()) !== h) cloudPush(); else cloudDone(); return; }
+  const mine = mem.run, their = o.run || null, first = !c.sum; blend(o);
+  if (!dirty || first && !Object.values(mem.look).some(Boolean)) mem.look = {c: 0, t: 0, ...o.look};
+  if (!dirty) mem.run = their; else if (!mine || !their) mem.run = mine || their;
+  else if (JSON.stringify(mine) !== JSON.stringify(their)){ cloudAsk = {run: their, rev, h}; save(); show('clash'); return; }   // finché non si sceglie, rev resta quella di prima: se si chiude il gioco, lo richiede
+  cloudSettle(rev, h); };
+function cloudSettle(rev, h){ cloudAsk = null; mem.cl.rev = rev; mem.cl.sum = h; save(); shown = -1; hud(); if (sum(parcel()) !== mem.cl.sum) cloudPush(); else { mem.cl.at = Date.now(); save(); cloudDone(); } if (['menu', 'maps', 'huge', 'goals', 'cloud'].includes(view) && !$('ov').hidden) show(view, sel); }
+function cloudDone(){ if (cloudNew){ cloudNew = false; toast(L('Salvataggio online attivo', 'Online save is on')); } cloudShow(); }
+window.cloudSent = rev => { cloudBusy = 0; cloudWhy = ''; Object.assign(mem.cl, {rev, sum: mem.cl.sent, at: Date.now()}); save(); cloudDone(); if (sum(parcel()) !== mem.cl.sum && mode === 'demo') sync(); };
+window.cloudErr = w => { cloudBusy = 0; if (w === 'conflict'){ if (mode === 'demo') sync(); return; } if (w !== 'cancel') cloudWhy = w; cloudShow(); };   // conflict: un altro telefono ha salvato dopo, si confronta al prossimo menu
+window.cloudErased = () => { mem.cl = null; cloudBusy = 0; cloudWhy = 'erased'; save(); show('cloud'); };
+addEventListener('online', () => sync());
+const runName = q => (q.day ? L('Sfida, ', 'Challenge, ') : '') + mapName(q.map) + L(', livello ', ', level ') + q.level + ', ' + q.score + L(' punti', ' points');
+const CLOUDW = w => w === 'network' ? L('Senza rete: riprovo da solo più tardi.', 'No connection: it will retry later.') : w === 'later' ? L('Torna al menu principale per completare il collegamento.', 'Go back to the main menu to finish connecting.') : w === 'busy' ? L('Il servizio è occupato: riprovo più tardi.', 'The service is busy: it will retry later.') : w === 'out' ? L('L\'accesso è scaduto: entra di nuovo.', 'Signed out: please sign in again.') : w === 'erased' ? L('Dati online cancellati. Quelli sul telefono restano.', 'Online data deleted. What is on this phone stays.') : w === 'account' ? L('Su questo telefono non trovo l\'accesso con Google.', 'Google sign-in was not found on this phone.') : L('Non è andato a buon fine. Codice: ', 'It did not work. Code: ') + w;
 window.apri = () => { let v = ''; try { v = app.opened(); } catch (x) {} if (v !== 'upd') return; pause(); show('upd'); };
 const VIEWS = {
   menu: () => { const u = app && upd(), b = mem.day && mem.day.d === today() && mem.day.best; return {duo: true, items: [
@@ -1010,6 +1042,12 @@ const VIEWS = {
     [L('Mappe giganti', 'Giant maps'), () => show('huge')], [L('Sfida del giorno', 'Daily maze'), () => start(mix(today()) % SMALL, today()), 0, b ? 'Top ' + b : ''], [L('Obiettivi', 'Goals'), () => show('goals')], [L('Come si gioca', 'How to play'), () => show('how')], [L('Opzioni', 'Options'), () => show('opt')], u && u.available && [L('Aggiorna alla ', 'Update to ') + u.latest, () => show('upd')],
     app && app.exit && [L('Esci', 'Exit'), () => { save(); app.exit(); }]]}; },
   news: () => ({ttl: L('Novità', "What's new"), txt: NEWS(), long: true, items: [['OK', () => { mem.ver = upd().version; save(); show('menu'); }, 1]]}),
+  cloud: () => { const c = cloudOn() || {}, at = mem.cl && mem.cl.at, ttl = L('Salvataggio online', 'Online save'), why = cloudWhy ? CLOUDW(cloudWhy) : '';
+    if (!c.in) return {ttl, txt: [L('Entra con Google per ritrovare partita, record e premi su un altro telefono. Si salva da solo e il gioco funziona anche senza rete.', 'Sign in with Google to find your game, records and prizes on another phone. It saves by itself, and the game still works offline.'), why].filter(Boolean).join('\n\n'), items: [[L('Entra con Google', 'Sign in with Google'), () => { cloudWhy = ''; app.cloudLogin(); }, 1], [L('Indietro', 'Back'), goBack]]};
+    return {ttl, txt: [c.email, cloudBusy ? L('Salvo...', 'Saving...') : at ? L('Ultimo salvataggio: ', 'Last saved: ') + new Date(at).toLocaleString(lang, {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}) : L('Non ancora salvato.', 'Not saved yet.'), why].filter(Boolean).join('\n'),
+      items: [[L('Salva ora', 'Save now'), () => { sync(true); show('cloud', sel); }], [L('Esci dall\'account', 'Sign out'), () => { app.cloudLogout(); mem.cl = null; cloudBusy = 0; cloudWhy = ''; save(); show('cloud'); }], [L('Cancella dati online', 'Delete online data'), () => show('erase')], back0()]}; },
+  erase: () => ({ttl: L('Cancellare?', 'Delete?'), txt: L('Cancello il salvataggio online e l\'accesso. La partita su questo telefono resta.', 'This deletes the online save and the sign-in. The game on this phone stays.'), items: [[L('Annulla', 'Cancel'), () => show('cloud'), 1], [L('Cancella', 'Delete'), () => { cloudBusy = Date.now(); app.cloudErase(); show('cloud'); }]]}),
+  clash: () => ({ttl: L('Due partite', 'Two games'), txt: L('Quale vuoi continuare? L\'altra si perde; record e premi restano tutti.\n\nQuesto telefono: ', 'Which one do you want to continue? The other is lost; all records and prizes stay.\n\nThis phone: ') + runName(mem.run) + L('\n\nOnline: ', '\n\nOnline: ') + runName(cloudAsk.run), items: [[L('Questo telefono', 'This phone'), () => { view = 'menu'; cloudSettle(cloudAsk.rev, cloudAsk.h); }], [L('Quella online', 'The online one'), () => { mem.run = cloudAsk.run; view = 'menu'; cloudSettle(cloudAsk.rev, cloudAsk.h); }]]}),
   upd: () => updView(false), notice: () => updView(true),
   maps: () => ({ttl: L('Mappe', 'Maps'), maps: true, items: [...MAPS.slice(0, SMALL).map((m, i) => [m[lang], () => start(i), 0, mem.recs[i] ? String(mem.recs[i]) : '\u00A0', i]), back0()]}),
   huge: () => ({ttl: L('Mappe giganti', 'Giant maps'), maps: true, few: true, txt: L('Partono in terza persona: la vista si cambia nelle opzioni. Nel Mondo aperto occhio alle imboscate.', 'They start in third person: change the view in the options. In Open world, watch out for ambushes.'), items: [...MAPS.slice(SMALL).map((m, i) => [m[lang], () => start(SMALL + i), 0, mem.recs[SMALL + i] ? String(mem.recs[SMALL + i]) : '\u00A0', SMALL + i]), back0()]}),
@@ -1028,7 +1066,7 @@ const VIEWS = {
     [L('Fluidità: ', 'Frame rate: ') + mem.fps + ' fps', () => { mem.fps = {30: 60, 60: 120}[mem.fps] || 30; save(); pace(); show('opt', sel); }, 0, mem.fps === 120 ? hz() : ''],
     [mem.lang === 'auto' ? L('Lingua: automatica', 'Language: automatic') : L('Lingua: italiano', 'Language: English'), () => { mem.lang = {auto: 'it', it: 'en', en: 'auto'}[mem.lang] || 'auto'; save(); speak(); show('opt', sel); }],
     canBuzz && [L('Vibrazione: ', 'Vibration: ') + (mem.vib ? L('sì', 'on') : L('no', 'off')), () => { mem.vib = !mem.vib; save(); if (mem.vib) try { app && app.buzz ? app.buzz(40) : navigator.vibrate(40); } catch (x) {} show('opt', sel); }],
-    app && [L('Aggiornamenti', 'Updates'), () => show('upd')], back0()]}),
+    app && cloudOn() && [L('Salvataggio online', 'Online save'), () => show('cloud')], app && [L('Aggiornamenti', 'Updates'), () => show('upd')], back0()]}),
   pause: () => ({ttl: L('Pausa', 'Paused'), chart: huge(), txt: (day ? L('Sfida del giorno: ', 'Daily maze: ') : '') + mapName(map) + L(', livello ', ', level ') + level + ', ' + score + L(' punti', ' points') + '\n' + L('Batteria: ', 'Battery: ') + Math.min(GOAL, gain()) + L(' su ', ' of ') + GOAL, items: [[L('Continua', 'Continue'), unpause, 1], [L('Opzioni', 'Options'), () => show('opt')], [L('Menu principale', 'Main menu'), home]]}),
   over: () => ({ttl: L('Batteria scarica', 'Battery empty'), txt: score > old && score > 0 ? L('Nuovo record: ', 'New record: ') + score + L(' punti!', ' points!') : score + L(' punti, livello ', ' points, level ') + level + '. Record: ' + rec() + '.', items: [[L('Riprova', 'Try again'), () => start(map, day && today()), 1], [L('Cambia mappa', 'Change map'), () => show(huge() ? 'huge' : 'maps')], [L('Menu principale', 'Main menu'), home]]})
 };
@@ -1057,7 +1095,7 @@ function show(v, keepSel = -1){
   $('ov').hidden = false; $('ov').scrollTop = 0; $('ov').style.touchAction = $('ov').scrollHeight > $('ov').clientHeight + 1 ? 'pan-y' : 'none'; mark(keepSel < 0 && padOn ? 0 : keepSel);
 }
 const hide = () => { $('ov').hidden = true; sel = -1; };
-const goBack = () => show(view === 'upd' && from1 === 'opt' ? 'opt' : from0);
+const goBack = () => show(view === 'cloud' || view === 'upd' && from1 === 'opt' ? 'opt' : from0);
 function mark(i){ if (i !== sel && i >= 0) tick(520); sel = i; [...$('menu').children].forEach((b, j) => b.classList.toggle('sel', i === j)); }
 function keep(){ const got = []; if (huge()) cells.forEach((c, i) => { if (!dots[c[1]][c[0]]) got.push(i); }); mem.run = {map, level, score, base, lives, extra, day, got}; save(); }
 function start(m, d = null){ hide(); said.length = 0; day = d; map = m; if (!d && m < SMALL) mem.map = m; if (!mem.st.maps.includes(m)) mem.st.maps.push(m); old = rec(); level = 1; score = 0; lives = 3; extra = false; mode = 'ready'; build(); keep(); ready(); tune([392, 523, 659, 784], .12); if (mem.st.maps.length >= 5) win('maps'); }
@@ -1065,20 +1103,20 @@ function resume(){ hide(); map = MAPS[mem.run.map] ? mem.run.map : 0; day = mem.
   base = mem.run.base ?? Math.max(0, score - 10 * eaten.length);   // partite salvate prima della 2.1: contano i puntini già mangiati
   if (huge()) for (const i of eaten) if (cells[i]){ const [x0, y0] = cells[i]; if (!dots[y0][x0]) continue; dots[y0][x0] = 0; gone.push([x0, y0, 0]); left--; for (let y = -2; y < 3; y++) for (let x = -2; x < 3; x++) reveal(cells[i][0] + x, cells[i][1] + y); } hud();
   ready(); tune([392, 523, 659, 784], .12); }
-function home(){ mode = 'demo'; day = null; map = MAPS[mem.map] ? mem.map : 0; level = 1; score = 0; lives = 3; note = ''; build(); show('menu'); }
+function home(){ mode = 'demo'; day = null; map = MAPS[mem.map] ? mem.map : 0; level = 1; score = 0; lives = 3; note = ''; build(); show('menu'); sync(); }
 function unpause(){ hide(); mode = prev; if (mode === 'play' || mode === 'ready') ready(); }
 let old = 0;
-function over(){ mode = 'over'; mem.run = null; save(); show('over'); }
-function pause(){ if (!['play', 'ready', 'dying', 'clear'].includes(mode)) return; if (mode !== 'clear' && lives > 0) keep(); save(); prev = mode; mode = 'pause'; show('pause'); }
+function over(){ mode = 'over'; mem.run = null; save(); show('over'); sync(); }
+function pause(){ if (!['play', 'ready', 'dying', 'clear'].includes(mode)) return; if (mode !== 'clear' && lives > 0) keep(); save(); prev = mode; mode = 'pause'; show('pause'); sync(); }
 $('pause').onclick = () => { pause(); };
 function nextSmall(){ const v = {close: 'third', third: 'first', first: 'whole', whole: 'close'}[smallView()]; mem.fp = v === 'third' || v === 'first'; mem.tp = v === 'third'; mem.whole = v === 'whole'; save(); speak(); fit(); }
 function nextGiant(){ mem.gv = (mem.gv + 1) % 4; save(); fit(); }
 window.pausa = pause;                                   // l'app Android va in secondo piano
 window.indietro = () => {                               // tasto Indietro dell'app Android: false = esci
-  if ($('ov').hidden) pause(); else if (view === 'menu') return false; else if (['how', 'opt', 'maps', 'huge', 'upd', 'goals'].includes(view)) goBack(); else if (['foes', 'pw', 'hz'].includes(view)) show('how'); else if (view === 'look') show('goals'); else if (view === 'news' || view === 'notice') $('menu').lastChild.click(); else home();
+  if ($('ov').hidden) pause(); else if (view === 'menu') return false; else if (['how', 'opt', 'maps', 'huge', 'upd', 'goals', 'cloud'].includes(view)) goBack(); else if (view === 'erase') show('cloud'); else if (view === 'clash') return true; else if (['foes', 'pw', 'hz'].includes(view)) show('how'); else if (view === 'look') show('goals'); else if (view === 'news' || view === 'notice') $('menu').lastChild.click(); else home();
   return true;
 };
-document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); else if (mode === 'demo') sync(); });
 
 // ---- comandi: dito ovunque, tastiera
 // in prima persona i gesti valgono rispetto a dove si guarda: su avanti, destra e sinistra girano, giù torna indietro
@@ -1167,7 +1205,7 @@ function boot(d){
   else { build(); show('menu'); }
   let flip = innerWidth > innerHeight;                     // telefono girato durante la partita: un attimo di pausa per ritrovarsi
   const size = new ResizeObserver(() => { fit(); const f = innerWidth > innerHeight; if (f !== flip){ flip = f; if (mode === 'play') ready(); $('ov').style.touchAction = $('ov').scrollHeight > $('ov').clientHeight + 1 ? 'pan-y' : 'none'; } }); size.observe($('stage'));
-  pace(); window.apri(); requestAnimationFrame(frame);
+  pace(); window.apri(); sync(); requestAnimationFrame(frame);
 }
 const hot = window.claude?.hot;
 hot?.snapshot?.(() => mode === 'demo' || mode === 'over' ? {} : {map, level, score, lives, extra, day});

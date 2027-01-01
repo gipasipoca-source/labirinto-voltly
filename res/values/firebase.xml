@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Da google-services.json. Non sono segreti: indicano solo il progetto. I dati li proteggono le regole di Firestore. -->
+    <string name="firebase_key" translatable="false">AIzaSyCpAKoE52KaShYkWZTs5MPzjIf13yxN3Ug</string>
+    <string name="firebase_project" translatable="false">sparkle-maze</string>
+</resources>
